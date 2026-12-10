@@ -7,3 +7,4 @@
 - 2026-12-11: Keep safety actions explicit: two taps for SOS, a location consent control, and a `tel:112` link.
 - 2026-12-11: Deploy with GitHub Pages and HashRouter so client routes work without server rewrites.
 - 2026-12-11: Leave untested or unimplemented capabilities marked in STATUS instead of claiming they work.
+- 2026-12-11: Include gathered ICE candidates in call offers and answers so fast candidates are not lost before the other screen opens.

@@ -102,8 +102,8 @@ try {
     .waitFor({ timeout: 8000 });
   console.log("call ringing: passed");
   await b.getByRole("button", { name: "Accept" }).click();
-  await a.getByText(/Connected/).waitFor({ timeout: 15000 });
-  await b.getByText(/Connected/).waitFor({ timeout: 15000 });
+  await a.getByText(/Connected/).waitFor({ timeout: 30000 });
+  await b.getByText(/Connected/).waitFor({ timeout: 30000 });
   console.log("call connected: passed");
   await a.screenshot({ path: "docs/screenshots/call.png" });
   await a.getByRole("button", { name: "End" }).click();

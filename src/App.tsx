@@ -1325,6 +1325,22 @@ function ChatPage({ me, data, reload }: PageProps) {
   );
 }
 
+function waitForIceGathering(pc: RTCPeerConnection): Promise<void> {
+  if (pc.iceGatheringState === "complete") return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      pc.removeEventListener("icegatheringstatechange", check);
+      resolve();
+    };
+    const check = () => {
+      if (pc.iceGatheringState === "complete") done();
+    };
+    const timer = window.setTimeout(done, 2500);
+    pc.addEventListener("icegatheringstatechange", check);
+  });
+}
+
 function CallPage({ me, data }: PageProps) {
   const { id: otherId } = useParams();
   const route = useLocation();
@@ -1349,6 +1365,18 @@ function CallPage({ me, data }: PageProps) {
   useEffect(() => {
     if (!otherId || !other) return;
     let disposed = false;
+    const flushCandidates = async () => {
+      const pc = peer.current;
+      if (!pc?.remoteDescription) return;
+      const pending = queuedCandidates.current.splice(0);
+      for (const candidate of pending) {
+        try {
+          await pc.addIceCandidate(candidate);
+        } catch {
+          // A candidate can expire while a call is ending.
+        }
+      }
+    };
     const start = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -1395,29 +1423,30 @@ function CallPage({ me, data }: PageProps) {
         };
         if (offer?.sdp) {
           await pc.setRemoteDescription(offer.sdp);
+          await flushCandidates();
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
+          await waitForIceGathering(pc);
           await signaler.send({
             id: callId.current,
             from: me.id,
             to: otherId,
             type: "answer",
-            sdp: answer,
+            sdp: pc.localDescription?.toJSON() || answer,
           });
         } else {
           const createdOffer = await pc.createOffer();
           await pc.setLocalDescription(createdOffer);
+          await waitForIceGathering(pc);
           await signaler.send({
             id: callId.current,
             from: me.id,
             to: otherId,
             type: "offer",
-            sdp: createdOffer,
+            sdp: pc.localDescription?.toJSON() || createdOffer,
           });
         }
-        for (const candidate of queuedCandidates.current)
-          await pc.addIceCandidate(candidate);
-        queuedCandidates.current = [];
+        await flushCandidates();
       } catch (e) {
         setStatus(e instanceof Error ? e.message : "Microphone unavailable");
       }
@@ -1426,10 +1455,13 @@ function CallPage({ me, data }: PageProps) {
     const unsubscribe = signaler.subscribe((signal) => {
       if (signal.id !== callId.current || signal.to !== me.id) return;
       if (signal.type === "answer" && signal.sdp && peer.current)
-        void peer.current.setRemoteDescription(signal.sdp);
+        void peer.current
+          .setRemoteDescription(signal.sdp)
+          .then(flushCandidates)
+          .catch(() => setStatus("Could not connect"));
       if (signal.type === "candidate" && signal.candidate) {
         if (peer.current?.remoteDescription)
-          void peer.current.addIceCandidate(signal.candidate);
+          void peer.current.addIceCandidate(signal.candidate).catch(() => {});
         else queuedCandidates.current.push(signal.candidate);
       }
       if (signal.type === "end" || signal.type === "reject") {
