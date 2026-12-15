@@ -8,3 +8,5 @@
 - 2026-12-11: Deploy with GitHub Pages and HashRouter so client routes work without server rewrites.
 - 2026-12-11: Leave untested or unimplemented capabilities marked in STATUS instead of claiming they work.
 - 2026-12-11: Include gathered ICE candidates in call offers and answers so fast candidates are not lost before the other screen opens.
+- 2026-12-15: Verify the deployed PWA directly and preserve explicit incomplete statuses for missing screens and unconfigured cloud behavior.
+- 2026-12-15: Extend browser coverage for first-member admin access, returning-number login, and the help-request lifecycle.

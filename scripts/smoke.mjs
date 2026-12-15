@@ -42,10 +42,29 @@ async function register(page, phone, name, role) {
 try {
   await register(a, phoneA, nameA, "Resident");
   await a.screenshot({ path: "docs/screenshots/home.png" });
+  await a.goto("http://127.0.0.1:5173/#/settings", {
+    waitUntil: "domcontentloaded",
+  });
+  await a.getByRole("link", { name: /Manage members/ }).waitFor();
+  console.log("first member admin: passed");
   await register(b, phoneB, nameB, "Emergency volunteer");
   await a.getByRole("link", { name: "Directory" }).click();
   await a.getByText(nameB).waitFor({ timeout: 10000 });
   console.log("directory live: passed");
+  await a.goto("http://127.0.0.1:5173/#/help", {
+    waitUntil: "domcontentloaded",
+  });
+  await a.getByRole("button", { name: "New help request" }).click();
+  await a.getByPlaceholder("What do you need?").fill("Need bottled water");
+  await a.getByPlaceholder("Details").fill("Please bring a spare bottle");
+  await a.getByRole("button", { name: "Share request" }).click();
+  await b.goto("http://127.0.0.1:5173/#/help", {
+    waitUntil: "domcontentloaded",
+  });
+  await b.getByText("Need bottled water").waitFor({ timeout: 5000 });
+  await a.getByRole("button", { name: "Mark closed" }).click();
+  await b.getByText(/closed/).waitFor({ timeout: 5000 });
+  console.log("help request lifecycle: passed");
   await a.goto("http://127.0.0.1:5173/#/alerts/new", {
     waitUntil: "domcontentloaded",
   });
@@ -118,6 +137,16 @@ try {
     .getByRole("link", { name: /Manage members/ })
     .waitFor({ timeout: 5000 });
   console.log("admin promotion: passed");
+  await a.goto("http://127.0.0.1:5173/#/settings", {
+    waitUntil: "domcontentloaded",
+  });
+  await a.getByRole("button", { name: "Sign out / switch account" }).click();
+  await a.getByLabel("Mobile number").fill(phoneA);
+  await a.getByRole("button", { name: "Send code" }).first().click();
+  await a.getByText(`Hi, ${nameA.split(" ")[0]}`).waitFor({ timeout: 20000 });
+  await a.getByRole("link", { name: "Directory" }).click();
+  await a.getByText(nameB).waitFor();
+  console.log("returning member login: passed");
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

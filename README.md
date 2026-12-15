@@ -1,6 +1,6 @@
 # Neighborhood Safety Watch
 
-An installable community safety web app. It uses a local demo store until Supabase is configured. Local mode shares data among tabs in one browser through `localStorage` and `BroadcastChannel`; it does **not** sync across devices. Cloud mode uses Supabase Auth, Postgres, RLS, and Realtime. The live GitHub Pages URL is expected at [pradhan5117np-stack.github.io/CominutiyProject_Safty_watch](https://pradhan5117np-stack.github.io/CominutiyProject_Safty_watch/).
+A community safety PWA demo, deployed at [pradhan5117np-stack.github.io/CominutiyProject_Safty_watch](https://pradhan5117np-stack.github.io/CominutiyProject_Safty_watch/). It uses a local demo store until Supabase is configured. Local mode shares data among tabs in one browser through `localStorage` and `BroadcastChannel`; it does **not** sync across devices. The cloud adapter uses Supabase Auth, Postgres, RLS, and Realtime, but has not been verified against a configured project. The full specification remains incomplete; see [docs/STATUS.md](docs/STATUS.md) for tested features and gaps.
 
 ## Run locally
 
