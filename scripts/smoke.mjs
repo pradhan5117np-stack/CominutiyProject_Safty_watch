@@ -65,6 +65,67 @@ try {
   await a.getByRole("button", { name: "Mark closed" }).click();
   await b.getByText(/closed/).waitFor({ timeout: 5000 });
   console.log("help request lifecycle: passed");
+  for (const [route, label, title] of [
+    ["lost-found", "Lost and found", "Found a blue umbrella"],
+    ["hazards", "Hazard map", "Uneven pavement"],
+    ["drainage", "Drainage reports", "Blocked drain"],
+    ["announcements", "Announcements", "Community meeting"],
+  ]) {
+    await a.goto(`http://127.0.0.1:5173/#/${route}`);
+    await a.getByRole("button", { name: `Add ${label}` }).click();
+    await a.getByLabel("Title", { exact: true }).fill(title);
+    await a
+      .getByLabel("Details", { exact: true })
+      .fill("Near the main gate. Please contact me for details.");
+    if (route === "hazards") {
+      await a.getByRole("button", { name: "Use my current location" }).click();
+      await a
+        .getByText("Location added to this report.", { exact: false })
+        .waitFor();
+    }
+    await a.getByRole("button", { name: "Save update" }).click();
+    await a.getByRole("heading", { name: title, exact: true }).waitFor();
+    await b.goto(`http://127.0.0.1:5173/#/${route}`);
+    await b
+      .getByRole("heading", { name: title, exact: true })
+      .waitFor({ timeout: 5000 });
+    if (route !== "announcements") {
+      await a.getByRole("button", { name: "Mark resolved" }).first().click();
+      await b.getByRole("button", { name: "Resolved", exact: true }).click();
+      await b.getByRole("heading", { name: title, exact: true }).waitFor();
+    }
+    console.log(`${route} live lifecycle: passed`);
+  }
+  await b.goto("http://127.0.0.1:5173/#/hazards");
+  await b
+    .getByRole("heading", { name: "Drainage: Blocked drain", exact: true })
+    .waitFor();
+  await a.goto("http://127.0.0.1:5173/#/water");
+  await a.getByRole("button", { name: "Add Water supply" }).click();
+  await a.getByLabel("Start time").fill("2027-01-01T08:00");
+  await a.getByLabel("End time").fill("2027-01-01T09:00");
+  await a.getByLabel("Source", { exact: true }).selectOption("Official");
+  await a.getByRole("button", { name: "Save update" }).click();
+  await b.goto("http://127.0.0.1:5173/#/water");
+  await b.getByText("Official", { exact: true }).waitFor();
+  console.log("water schedule live: passed");
+  await a.goto("http://127.0.0.1:5173/#/cctv");
+  await a.getByRole("button", { name: "Add CCTV registry" }).click();
+  await a.getByLabel("Camera coverage").fill("Public main gate");
+  await a.getByRole("button", { name: "Save update" }).click();
+  await a.getByText("Public main gate", { exact: true }).waitFor();
+  await b.goto("http://127.0.0.1:5173/#/cctv");
+  await b.getByRole("button", { name: "Request footage", exact: true }).click();
+  await b
+    .getByLabel("Reason and time period")
+    .fill("Please review the gate at noon on January 1");
+  await b.getByRole("button", { name: "Send request", exact: true }).click();
+  await b.getByLabel("Reason and time period").waitFor({ state: "hidden" });
+  await a.goto("http://127.0.0.1:5173/#/footage-requests");
+  await a.getByRole("button", { name: "Approve for 24 hours" }).click();
+  await b.goto("http://127.0.0.1:5173/#/footage-requests");
+  await b.getByText("approved", { exact: true }).waitFor();
+  console.log("camera request owner approval: passed");
   await a.goto("http://127.0.0.1:5173/#/alerts/new", {
     waitUntil: "domcontentloaded",
   });
@@ -75,12 +136,19 @@ try {
   await a
     .getByPlaceholder("Add details that would help neighbors")
     .fill("Smoke is visible near the main gate. Please keep a safe distance.");
+  await a.getByLabel("Photo (optional)").setInputFiles("public/icon-192.png");
   await a.getByRole("button", { name: "Review alert" }).click();
   await a.getByRole("button", { name: "Publish alert" }).click();
   await a.getByRole("heading", { name: /Community Alerts/ }).waitFor();
   await a.screenshot({ path: "docs/screenshots/alerts.png" });
   console.log("alert creation: passed");
-  await a.getByRole("link", { name: "Home" }).click();
+  await a.getByText("Smoke near the main gate", { exact: true }).click();
+  await a.getByRole("img", { name: "Alert photo" }).waitFor();
+  await a
+    .getByRole("img", { name: "Alert photo" })
+    .evaluate((image) => image.decode());
+  console.log("alert photo: passed");
+  await a.goto("http://127.0.0.1:5173/#/");
   await a.getByRole("link", { name: /Emergency SOS/ }).click();
   await a.screenshot({ path: "docs/screenshots/sos.png" });
   await a.getByRole("button", { name: "SOS" }).click();
@@ -114,6 +182,16 @@ try {
   await b.getByText("Checking in").click();
   await a.getByText(/Read/).waitFor({ timeout: 5000 });
   console.log("read receipt: passed");
+  await a
+    .getByLabel("Attach photo", { exact: true })
+    .setInputFiles("public/icon-192.png");
+  await b
+    .getByRole("img", { name: "Shared photo", exact: true })
+    .waitFor({ timeout: 10000 });
+  await b
+    .getByRole("img", { name: "Shared photo", exact: true })
+    .evaluate((image) => image.decode());
+  console.log("chat photo live: passed");
   await a.screenshot({ path: "docs/screenshots/chat-thread.png" });
   await a.getByRole("button", { name: "Call" }).click();
   await b

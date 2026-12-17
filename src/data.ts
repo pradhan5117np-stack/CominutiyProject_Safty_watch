@@ -1,4 +1,14 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { preparePhoto, blobDataUrl } from "./photos";
+import {
+  blankCommunity,
+  communityTables,
+  validateRecord,
+  type CommunityData,
+  type CommunityTable,
+  type CommunityInput,
+  type CommunityRecord,
+} from "./community";
 
 export type Role =
   "Resident" | "Emergency volunteer" | "Senior resident" | "Parent or guardian";
@@ -14,6 +24,7 @@ export type Profile = {
   created_at: string;
 };
 export type Alert = {
+  image_path?: string | null;
   id: string;
   author_id: string;
   category: string;
@@ -58,7 +69,7 @@ export type Message = {
   sender_id: string;
   recipient_id: string;
   body: string;
-  kind: "text" | "location";
+  kind: "text" | "location" | "image";
   created_at: string;
   read_at: string | null;
 };
@@ -79,6 +90,8 @@ export type HelpRequest = {
   created_at: string;
 };
 export type Snapshot = {
+  community: CommunityData;
+  autoApprove: boolean;
   profiles: Profile[];
   alerts: Alert[];
   sos: Sos[];
@@ -94,6 +107,24 @@ export type Registration = Pick<
 >;
 
 export interface DataService {
+  uploadPhoto(
+    file: File,
+    ownerId: string,
+    recipientId?: string,
+  ): Promise<string>;
+  photoUrl(path: string, kind: "alert" | "chat"): Promise<string>;
+  createRecord(
+    table: CommunityTable,
+    input: CommunityInput,
+    actorId: string,
+  ): Promise<void>;
+  updateRecord(
+    table: CommunityTable,
+    id: string,
+    status: string,
+    actorId: string,
+  ): Promise<void>;
+  setAutoApprove(value: boolean, actorId: string): Promise<void>;
   readonly mode: "local" | "cloud";
   login(phone: string): Promise<string>;
   profile(id: string): Promise<Profile | null>;
@@ -117,12 +148,14 @@ export interface DataService {
   readChat(chatId: string, readerId: string): Promise<void>;
   notify(userId: string, title: string, body: string): Promise<void>;
   readNotice(id: string): Promise<void>;
-  setRole(id: string, patch: Partial<Profile>): Promise<void>;
+  setRole(id: string, patch: Partial<Profile>, actorId: string): Promise<void>;
   addHelp(authorId: string, title: string, body: string): Promise<void>;
   updateHelp(id: string, status: HelpRequest["status"]): Promise<void>;
 }
 
 const blank = (): Snapshot => ({
+  community: blankCommunity(),
+  autoApprove: true,
   profiles: [],
   alerts: [],
   sos: [],
@@ -144,6 +177,24 @@ type LocalDb = Snapshot & { phones: Record<string, string> };
 const LOCAL_KEY = "safety-watch-db-v1";
 export class LocalService implements DataService {
   readonly mode = "local";
+  async uploadPhoto(file: File, ownerId: string, recipientId?: string) {
+    const blob = await preparePhoto(file);
+    const path = `${ownerId}/${recipientId || "alerts"}/${uid()}.webp`;
+    try {
+      localStorage.setItem(`safety-photo:${path}`, await blobDataUrl(blob));
+    } catch {
+      throw new Error(
+        "Local photo storage is full. Try a smaller photo or configure cloud storage.",
+      );
+    }
+    return path;
+  }
+  async photoUrl(path: string, _kind: "alert" | "chat") {
+    void _kind;
+    const value = localStorage.getItem(`safety-photo:${path}`);
+    if (!value) throw new Error("Photo unavailable.");
+    return value;
+  }
   private channel = new BroadcastChannel("safety-watch");
   private read(): LocalDb {
     try {
@@ -180,7 +231,7 @@ export class LocalService implements DataService {
       id,
       ...details,
       admin_role: db.profiles.length ? "none" : "community_admin",
-      approved: true,
+      approved: !db.profiles.length || db.autoApprove,
       created_at: now(),
     };
     db.phones[phone] = id;
@@ -296,11 +347,41 @@ export class LocalService implements DataService {
     );
     this.write(db);
   }
-  async setRole(id: string, patch: Partial<Profile>) {
+  async setRole(id: string, patch: Partial<Profile>, actorId: string) {
     const db = this.read();
+    const actor = db.profiles.find((p) => p.id === actorId);
+    const target = db.profiles.find((p) => p.id === id);
+    if (
+      !actor?.approved ||
+      !isAdmin(actor) ||
+      !target ||
+      id === actorId ||
+      (actor.admin_role !== "community_admin" &&
+        (patch.admin_role !== undefined ||
+          target.street !== actor.street ||
+          target.admin_role !== "none"))
+    )
+      throw new Error("You cannot change this membership.");
     db.profiles = db.profiles.map((p) =>
-      p.id === id ? { ...p, ...patch } : p,
+      p.id === id
+        ? {
+            ...p,
+            ...(patch.admin_role !== undefined
+              ? { admin_role: patch.admin_role }
+              : {}),
+            ...(patch.approved !== undefined
+              ? { approved: patch.approved }
+              : {}),
+          }
+        : p,
     );
+    db.community.audit_logs.unshift({
+      id: uid(),
+      actor_id: actorId,
+      action: "Updated membership",
+      target_id: id,
+      created_at: now(),
+    });
     this.write(db);
   }
   async addHelp(authorId: string, title: string, body: string) {
@@ -320,6 +401,103 @@ export class LocalService implements DataService {
     db.help = db.help.map((h) => (h.id === id ? { ...h, status } : h));
     this.write(db);
   }
+  async createRecord(
+    table: CommunityTable,
+    input: CommunityInput,
+    actorId: string,
+  ) {
+    const db = this.read();
+    const actor = db.profiles.find((p) => p.id === actorId);
+    if (!actor?.approved)
+      throw new Error("An approved membership is required.");
+    validateRecord(table, input, isAdmin(actor));
+    const owner =
+      table === "cctv_cameras"
+        ? { owner_id: actorId }
+        : table === "cctv_requests"
+          ? { requester_id: actorId }
+          : { author_id: actorId };
+    if (
+      table === "cctv_requests" &&
+      !db.community.cctv_cameras.some((c) => c.id === input.camera_id)
+    )
+      throw new Error("Camera not found.");
+    const record = { ...input, ...owner, id: uid(), created_at: now() };
+    db.community[table].unshift(record);
+    if (table === "drainage_reports")
+      db.community.hazards.unshift({
+        id: uid(),
+        author_id: actorId,
+        title: `Drainage: ${input.title}`,
+        body: input.body,
+        status: "open",
+        created_at: now(),
+      });
+    db.community.audit_logs.unshift({
+      id: uid(),
+      actor_id: actorId,
+      action: `Created ${table}`,
+      target_id: record.id,
+      created_at: now(),
+    });
+    this.write(db);
+  }
+  async updateRecord(
+    table: CommunityTable,
+    id: string,
+    status: string,
+    actorId: string,
+  ) {
+    const db = this.read();
+    const record = db.community[table].find((r) => r.id === id);
+    const actor = db.profiles.find((p) => p.id === actorId);
+    if (!record || !actor?.approved) throw new Error("Record unavailable.");
+    if (table === "cctv_requests") {
+      const camera = db.community.cctv_cameras.find(
+        (c) => c.id === record.camera_id,
+      );
+      if (
+        camera?.owner_id !== actorId ||
+        !["approved", "rejected"].includes(status) ||
+        record.status !== "pending"
+      )
+        throw new Error("Only the camera owner can review pending requests.");
+      record.expires_at =
+        status === "approved"
+          ? new Date(Date.now() + 86400000).toISOString()
+          : null;
+    } else if (
+      !["hazards", "lost_found", "drainage_reports"].includes(table) ||
+      !["open", "resolved"].includes(status) ||
+      (record.author_id !== actorId && !isAdmin(actor))
+    )
+      throw new Error("You cannot update this report.");
+    record.status = status;
+    db.community.audit_logs.unshift({
+      id: uid(),
+      actor_id: actorId,
+      action: `${table}: ${status}`,
+      target_id: id,
+      created_at: now(),
+    });
+    this.write(db);
+  }
+  async setAutoApprove(value: boolean, actorId: string) {
+    const db = this.read();
+    if (
+      db.profiles.find((p) => p.id === actorId)?.admin_role !==
+      "community_admin"
+    )
+      throw new Error("Community admin access required.");
+    db.autoApprove = value;
+    db.community.audit_logs.unshift({
+      id: uid(),
+      actor_id: actorId,
+      action: `Auto-approve: ${value}`,
+      created_at: now(),
+    });
+    this.write(db);
+  }
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -330,6 +508,22 @@ export class SupabaseService implements DataService {
   private client: SupabaseClient;
   constructor() {
     this.client = createClient(url, key);
+  }
+  async uploadPhoto(file: File, ownerId: string, recipientId?: string) {
+    const blob = await preparePhoto(file);
+    const path = `${ownerId}/${recipientId || "alerts"}/${uid()}.webp`;
+    const { error } = await this.client.storage
+      .from(recipientId ? "chat-media" : "alert-media")
+      .upload(path, blob, { contentType: "image/webp" });
+    if (error) throw error;
+    return path;
+  }
+  async photoUrl(path: string, kind: "alert" | "chat") {
+    const { data, error } = await this.client.storage
+      .from(`${kind}-media`)
+      .createSignedUrl(path, 3600);
+    if (error) throw error;
+    return data.signedUrl;
   }
   private async rows<T>(table: string): Promise<T[]> {
     const { data, error } = await this.client.from(table).select("*");
@@ -400,7 +594,20 @@ export class SupabaseService implements DataService {
       this.rows<Notice>("notifications"),
       this.rows<HelpRequest>("help_requests"),
     ]);
+    const community = blankCommunity();
+    await Promise.all(
+      communityTables.map(async (table) => {
+        community[table] = await this.rows<CommunityRecord>(table);
+      }),
+    );
+    const settings = await this.rows<{ key: string; value: boolean }>(
+      "settings",
+    );
     return {
+      community,
+      autoApprove:
+        settings.find((s) => s.key === "auto_approve_new_members")?.value !==
+        false,
       profiles,
       alerts,
       sos,
@@ -482,14 +689,66 @@ export class SupabaseService implements DataService {
   async readNotice(id: string) {
     await this.update("notifications", id, { read_at: now() });
   }
-  async setRole(id: string, patch: Partial<Profile>) {
-    await this.update("profiles", id, patch);
+  async setRole(id: string, patch: Partial<Profile>, _actorId: string) {
+    void _actorId;
+    const { error } = await this.client.rpc("update_member", {
+      member_id: id,
+      new_role: patch.admin_role ?? null,
+      new_approved: patch.approved ?? null,
+    });
+    if (error) throw error;
   }
   async addHelp(authorId: string, title: string, body: string) {
     await this.insert("help_requests", { author_id: authorId, title, body });
   }
   async updateHelp(id: string, status: HelpRequest["status"]) {
     await this.update("help_requests", id, { status });
+  }
+  async createRecord(
+    table: CommunityTable,
+    input: CommunityInput,
+    actorId: string,
+  ) {
+    const actor = await this.profile(actorId);
+    if (!actor?.approved)
+      throw new Error("An approved membership is required.");
+    validateRecord(table, input, isAdmin(actor));
+    const owner =
+      table === "cctv_cameras"
+        ? { owner_id: actorId }
+        : table === "cctv_requests"
+          ? { requester_id: actorId }
+          : { author_id: actorId };
+    await this.insert(table, { ...input, ...owner });
+  }
+  async updateRecord(
+    table: CommunityTable,
+    id: string,
+    status: string,
+    _actorId: string,
+  ) {
+    void _actorId;
+    if (table === "cctv_requests") {
+      const { error } = await this.client.rpc("review_footage_request", {
+        request_id: id,
+        decision: status,
+      });
+      if (error) throw error;
+    } else {
+      if (
+        !["hazards", "lost_found", "drainage_reports"].includes(table) ||
+        !["open", "resolved"].includes(status)
+      )
+        throw new Error("Invalid status update.");
+      await this.update(table, id, { status });
+    }
+  }
+  async setAutoApprove(value: boolean, _actorId: string) {
+    void _actorId;
+    const { error } = await this.client
+      .from("settings")
+      .upsert({ key: "auto_approve_new_members", value });
+    if (error) throw error;
   }
 }
 

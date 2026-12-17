@@ -39,6 +39,7 @@ import {
   Volume2,
   VolumeX,
   X,
+  ImagePlus,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import L from "leaflet";
@@ -56,8 +57,13 @@ import {
 } from "./data";
 import { t, type Language } from "./i18n";
 import { signaler, type CallSignal } from "./calls";
+import { blankCommunity } from "./community";
+import { CommunityRecordsPage, AdminOverview } from "./CommunityPages";
+import { Photo } from "./Photo";
 
 const empty: Snapshot = {
+  community: blankCommunity(),
+  autoApprove: true,
   profiles: [],
   alerts: [],
   sos: [],
@@ -929,15 +935,21 @@ function NewAlert({ me, reload }: PageProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [suggested, setSuggested] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const severity = severityFor(category);
   const submit = async () => {
+    if (busy) return;
     if (!title.trim() || !description.trim()) {
       setError("Add a title and details.");
       return;
     }
+    setBusy(true);
     try {
+      const image_path = photo ? await service.uploadPhoto(photo, me.id) : null;
       await service.addAlert({
+        image_path,
         author_id: me.id,
         category,
         title: title.trim(),
@@ -949,6 +961,8 @@ function NewAlert({ me, reload }: PageProps) {
       navigate("/alerts");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not publish alert.");
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -1011,6 +1025,22 @@ function NewAlert({ me, reload }: PageProps) {
                 rows={6}
               />
             </label>
+            <label>
+              Photo (optional)
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setPhoto(e.target.files?.[0] || null)}
+              />
+            </label>
+            {photo && (
+              <p className="muted">
+                {photo.name}{" "}
+                <button className="text-button" onClick={() => setPhoto(null)}>
+                  Remove photo
+                </button>
+              </p>
+            )}
             <button
               className="primary"
               disabled={!title.trim() || !description.trim()}
@@ -1060,8 +1090,12 @@ function NewAlert({ me, reload }: PageProps) {
             </p>
           )}
           {error && <p className="error">{error}</p>}
-          <button className="primary" onClick={() => void submit()}>
-            Publish alert
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => void submit()}
+          >
+            {busy ? "Publishing…" : "Publish alert"}
           </button>
         </>
       )}
@@ -1089,6 +1123,9 @@ function AlertDetail({ me, data, reload }: PageProps) {
       <Heading first={alert.category} second="Alert" />
       <h2>{alert.title}</h2>
       <p>{alert.description}</p>
+      {alert.image_path && (
+        <Photo path={alert.image_path} kind="alert" alt="Alert photo" />
+      )}
       <p className="muted">
         {since(alert.created_at)} · {alert.status}
       </p>
@@ -1209,6 +1246,9 @@ function ChatPage({ me, data, reload }: PageProps) {
   const { id } = useParams();
   const other = data.profiles.find((p) => p.id === id);
   const [body, setBody] = useState("");
+  const [sendError, setSendError] = useState("");
+  const [sending, setSending] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const chat = id ? chatId(me.id, id) : "";
   const messages = data.messages
@@ -1230,16 +1270,49 @@ function ChatPage({ me, data, reload }: PageProps) {
     );
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (!body.trim()) return;
-    await service.sendMessage({
-      chat_id: chat,
-      sender_id: me.id,
-      recipient_id: other.id,
-      body: body.trim(),
-      kind: "text",
-    });
-    setBody("");
-    await reload();
+    if (!body.trim() || sending) return;
+    setSending(true);
+    setSendError("");
+    try {
+      await service.sendMessage({
+        chat_id: chat,
+        sender_id: me.id,
+        recipient_id: other.id,
+        body: body.trim(),
+        kind: "text",
+      });
+      setBody("");
+      await reload();
+    } catch (err) {
+      setSendError(
+        err instanceof Error ? err.message : "Message could not be sent.",
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+  const sendPhoto = async (file?: File) => {
+    if (!file || sending) return;
+    setSending(true);
+    setSendError("");
+    try {
+      const path = await service.uploadPhoto(file, me.id, other.id);
+      await service.sendMessage({
+        chat_id: chat,
+        sender_id: me.id,
+        recipient_id: other.id,
+        body: path,
+        kind: "image",
+      });
+      await reload();
+    } catch (err) {
+      setSendError(
+        err instanceof Error ? err.message : "Photo could not be sent.",
+      );
+    } finally {
+      setSending(false);
+      if (photoInput.current) photoInput.current.value = "";
+    }
   };
   const share = () =>
     navigator.geolocation.getCurrentPosition(
@@ -1284,7 +1357,9 @@ function ChatPage({ me, data, reload }: PageProps) {
             className={`bubble-wrap ${message.sender_id === me.id ? "out" : "in"}`}
           >
             <div className="bubble">
-              {message.kind === "location" ? (
+              {message.kind === "image" ? (
+                <Photo path={message.body} kind="chat" />
+              ) : message.kind === "location" ? (
                 <a
                   href={`https://www.google.com/maps?q=${message.body}`}
                   target="_blank"
@@ -1306,8 +1381,29 @@ function ChatPage({ me, data, reload }: PageProps) {
           </div>
         ))}
         <div ref={bottom} />
+        {sendError && (
+          <p role="alert" className="error">
+            {sendError}
+          </p>
+        )}
       </main>
       <form className="composer" onSubmit={(e) => void send(e)}>
+        <input
+          ref={photoInput}
+          type="file"
+          aria-label="Attach photo"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onChange={(e) => void sendPhoto(e.target.files?.[0])}
+        />
+        <button
+          type="button"
+          aria-label="Send photo"
+          disabled={sending}
+          onClick={() => photoInput.current?.click()}
+        >
+          <ImagePlus size={20} />
+        </button>
         <button type="button" aria-label="Share location" onClick={share}>
           <Plus />
         </button>
@@ -1317,7 +1413,11 @@ function ChatPage({ me, data, reload }: PageProps) {
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
-        <button className="round white" aria-label="Send message">
+        <button
+          className="round white"
+          aria-label="Send message"
+          disabled={sending}
+        >
           <Send size={20} />
         </button>
       </form>
@@ -1767,6 +1867,11 @@ function CommunityPage() {
     <div className="page">
       <div className="eyebrow">Stay connected</div>
       <Heading first="Your" second="Community" />
+      <Link className="feature-link" to="/announcements">
+        <Bell />
+        Announcements
+        <ChevronRight />
+      </Link>
       <Link className="feature-link" to="/chats">
         <MessageCircle />
         Private chats
@@ -1828,16 +1933,6 @@ function UtilitiesPage() {
         Directory
         <ChevronRight />
       </Link>
-    </div>
-  );
-}
-function InfoPage({ title, detail }: { title: string; detail: string }) {
-  return (
-    <div className="page">
-      <Back />
-      <div className="spacer" />
-      <Heading first="Community" second={title} />
-      <Empty title={`No ${title.toLowerCase()} yet`} detail={detail} />
     </div>
   );
 }
@@ -1919,6 +2014,12 @@ function SettingsPage({
         use.
       </p>
       {isAdmin(me) && (
+        <Link className="feature-link" to="/admin">
+          Community administration
+          <ChevronRight />
+        </Link>
+      )}
+      {isAdmin(me) && (
         <Link className="feature-link" to="/members">
           <Users />
           Manage members
@@ -1962,11 +2063,15 @@ function MembersPage({ me, data, reload }: PageProps) {
           <select
             aria-label={`Role for ${p.name}`}
             value={p.admin_role}
-            disabled={p.id === me.id}
+            disabled={p.id === me.id || me.admin_role !== "community_admin"}
             onChange={async (e) => {
-              await service.setRole(p.id, {
-                admin_role: e.target.value as Profile["admin_role"],
-              });
+              await service.setRole(
+                p.id,
+                {
+                  admin_role: e.target.value as Profile["admin_role"],
+                },
+                me.id,
+              );
               await reload();
             }}
           >
@@ -1979,9 +2084,17 @@ function MembersPage({ me, data, reload }: PageProps) {
             <input
               type="checkbox"
               checked={p.approved}
-              disabled={p.id === me.id}
+              disabled={
+                p.id === me.id ||
+                (me.admin_role !== "community_admin" &&
+                  (p.street !== me.street || p.admin_role !== "none"))
+              }
               onChange={async (e) => {
-                await service.setRole(p.id, { approved: e.target.checked });
+                await service.setRole(
+                  p.id,
+                  { approved: e.target.checked },
+                  me.id,
+                );
                 await reload();
               }}
             />
@@ -2271,36 +2384,40 @@ export default function App() {
                 <Route
                   path="/water"
                   element={
-                    <InfoPage
-                      title="Water supply"
-                      detail="Schedules shared by your community will appear here."
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="water_schedules"
+                      key="water_schedules"
                     />
                   }
                 />
                 <Route
                   path="/hazards"
                   element={
-                    <InfoPage
-                      title="Hazards"
-                      detail="Hazard reports will appear here."
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="hazards"
+                      key="hazards"
                     />
                   }
                 />
                 <Route
                   path="/lost-found"
                   element={
-                    <InfoPage
-                      title="Lost and found"
-                      detail="Items shared by your community will appear here."
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="lost_found"
+                      key="lost_found"
                     />
                   }
                 />
                 <Route
                   path="/cctv"
                   element={
-                    <InfoPage
-                      title="CCTV registry"
-                      detail="Registered cameras will appear here."
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="cctv_cameras"
+                      key="cctv_cameras"
                     />
                   }
                 />
@@ -2325,6 +2442,61 @@ export default function App() {
                   element={<MembersPage {...pageProps!} />}
                 />
                 <Route path="/qr" element={<QrPage />} />
+                <Route
+                  path="/drainage"
+                  element={
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="drainage_reports"
+                      key="drainage_reports"
+                    />
+                  }
+                />
+                <Route
+                  path="/footage-requests"
+                  element={
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="cctv_requests"
+                      key="cctv_requests"
+                    />
+                  }
+                />
+                <Route
+                  path="/announcements"
+                  element={
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="announcements"
+                      key="announcements"
+                    />
+                  }
+                />
+                <Route
+                  path="/audit"
+                  element={
+                    <CommunityRecordsPage
+                      {...pageProps!}
+                      table="audit_logs"
+                      key="audit_logs"
+                    />
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={<AdminOverview {...pageProps!} />}
+                />
+                <Route
+                  path="*"
+                  element={
+                    <div className="page">
+                      <Heading first="Page" second="Not found" />
+                      <Link className="primary" to="/">
+                        Return home
+                      </Link>
+                    </div>
+                  }
+                />
               </Routes>
             </div>
             {!route.pathname.startsWith("/chat/") &&

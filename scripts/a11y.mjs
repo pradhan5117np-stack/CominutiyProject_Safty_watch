@@ -48,6 +48,23 @@ try {
   });
   await page.getByRole("heading", { name: /Private Chats/ }).waitFor();
   await check("chats");
+  for (const [route, label] of [
+    ["lost-found", "Lost and found"],
+    ["hazards", "Hazard map"],
+    ["water", "Water supply"],
+    ["cctv", "CCTV registry"],
+    ["announcements", "Announcements"],
+  ]) {
+    await page.goto(`http://127.0.0.1:5173/#/${route}`);
+    await page.getByRole("button", { name: `Add ${label}` }).click();
+    await check(`${route} form`);
+  }
+  await page.goto("http://127.0.0.1:5173/#/settings");
+  await page.getByLabel("Theme").selectOption("light");
+  await page.getByLabel("Text size").selectOption("1.5");
+  await page.goto("http://127.0.0.1:5173/#/water");
+  await page.getByRole("button", { name: "Add Water supply" }).click();
+  await check("water form, light theme, extra large text");
   if (failures.length) {
     console.error(failures.join("\n"));
     process.exitCode = 1;

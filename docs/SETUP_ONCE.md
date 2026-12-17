@@ -9,3 +9,9 @@
 7. Open two separate browsers or devices with the deployed URL. Register distinct numbers and names. Verify that the second member appears in Directory and that SOS arrives across devices.
 
 The demo SMS is displayed inside the app. It is not a real SMS. The number-derived cloud password is predictable, so this project is for demonstration only until real phone verification replaces it.
+
+## Updating an existing project
+
+If you previously ran the earlier setup, run [`supabase/improvements.sql`](../supabase/improvements.sql) once in SQL Editor. It adds photo support, membership controls, community activity triggers, camera review and Realtime for the new utility screens. New projects should use `setup.sql`, which already includes this migration. The migration has not been executed against a connected cloud project in this session.
+
+Camera approval expires after 24 hours and records permission to arrange footage with the owner. Video delivery is not implemented. Photos use private Storage buckets and signed URLs; their access policies still require verification with separate cloud accounts.

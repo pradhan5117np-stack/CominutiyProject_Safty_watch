@@ -10,3 +10,7 @@
 - 2026-12-11: Include gathered ICE candidates in call offers and answers so fast candidates are not lost before the other screen opens.
 - 2026-12-15: Verify the deployed PWA directly and preserve explicit incomplete statuses for missing screens and unconfigured cloud behavior.
 - 2026-12-15: Extend browser coverage for first-member admin access, returning-number login, and the help-request lifecycle.
+- 2026-12-17: Replace utility placeholders with real local/cloud data operations and maintain explicit cloud verification gates in PLAN.md.
+- 2026-12-17: Restrict official water schedules to admins and camera-request decisions to camera owners; audit community changes.
+- 2026-12-17: Re-encode and resize uploaded photos before storing them; use private Supabase buckets with participant read policies.
+- 2026-12-17: Keep cloud deployment blocked on account access rather than fabricate credentials or claim cross-device behavior from local-tab tests.

@@ -245,6 +245,83 @@ input[type="checkbox"] {
   color: var(--slate);
   margin-top: 34px;
 }
+.record-form {
+  background: var(--card);
+  padding: 18px;
+  border-radius: 28px;
+  margin-bottom: 20px;
+}
+.shared-photo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 18px;
+  margin: 8px 0;
+}
+.composer input[type="file"][hidden] {
+  display: none;
+}
+.record-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.record-form input,
+.record-form textarea,
+.record-form select {
+  width: 100%;
+  min-width: 0;
+}
+.record-form textarea {
+  min-height: 110px;
+}
+.record-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+}
+.record-search input {
+  flex: 1;
+  min-width: 0;
+}
+.record-card {
+  overflow-wrap: anywhere;
+}
+.record-card .eyebrow {
+  text-transform: capitalize;
+}
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.record-actions > * {
+  flex: 1 1 100%;
+  text-align: center;
+}
+.community-map {
+  height: 250px;
+  border-radius: 24px;
+  margin: 18px 0;
+  isolation: isolate;
+}
+.records-page .pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+:root[data-theme="light"] a:focus-visible,
+:root[data-theme="light"] button:focus-visible,
+:root[data-theme="light"] input:focus-visible,
+:root[data-theme="light"] select:focus-visible,
+:root[data-theme="light"] textarea:focus-visible {
+  outline-color: #10212c;
+}
 .auth-page .headline {
   font-size: 2.75rem;
   margin: 26px 0 18px;
@@ -969,10 +1046,11 @@ input[type="checkbox"] {
   border-radius: 30px;
   padding: 4px;
 }
-.composer > button:first-child {
+.composer > button:not(.round) {
   border: 0;
   background: transparent;
   width: 44px;
+  flex-shrink: 0;
   height: 44px;
   display: grid;
   place-items: center;
@@ -983,6 +1061,7 @@ input[type="checkbox"] {
   border: 0;
   padding: 0 6px;
   min-height: 46px;
+  min-width: 0;
   flex: 1;
   width: auto;
 }

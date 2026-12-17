@@ -4,6 +4,8 @@ A community safety PWA demo, deployed at [pradhan5117np-stack.github.io/Cominuti
 
 ## Run locally
 
+The demo includes registration, SOS, private chat and audio calls, alert photos, chat photos, lost and found, mapped hazards, drainage reports, water schedules, camera-request approvals, announcements and membership controls. Camera approval records permission to arrange footage; video delivery is not included. The current completion plan and release gates are in [docs/PLAN.md](docs/PLAN.md).
+
 ```bash
 npm install
 npm run dev -- --host
