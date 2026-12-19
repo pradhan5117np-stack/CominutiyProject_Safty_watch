@@ -34,6 +34,14 @@ create table if not exists public.audit_logs (id uuid primary key default gen_ra
 create table if not exists public.guides (id uuid primary key default gen_random_uuid(), category text not null unique, english text not null, kannada text not null, hindi text not null, approved boolean not null default true, created_at timestamptz not null default now());
 create table if not exists public.settings (key text primary key, value jsonb not null, created_at timestamptz not null default now());
 
+-- SQL Editor-created tables do not always inherit API grants. RLS policies below
+-- still determine which rows each signed-in member can read or change.
+grant usage on schema public to authenticated;
+do $$ declare tab text; begin foreach tab in array array['streets','households','profiles','private_contacts','memberships','alerts','alert_media','sos_requests','sos_responses','sos_locations','sos_escalations','chats','chat_members','messages','call_sessions','help_requests','lost_found','hazards','water_schedules','drainage_reports','cctv_cameras','cctv_requests','notifications','announcements','audit_logs','guides','settings'] loop
+  execute format('grant select,insert,update,delete on public.%I to authenticated',tab);
+  execute format('revoke all on public.%I from anon',tab);
+end loop; end $$;
+
 create index if not exists alerts_created_idx on public.alerts(created_at desc);
 create index if not exists sos_street_status_idx on public.sos_requests(street,status);
 create index if not exists messages_chat_created_idx on public.messages(chat_id,created_at desc);

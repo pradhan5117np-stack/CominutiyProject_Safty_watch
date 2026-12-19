@@ -23,11 +23,11 @@ const bootstrapSql = `
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text not null);
+    create table public.unrelated_app_data(id integer primary key);
     create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1] $$;
     alter table storage.objects enable row level security;
     grant usage on schema public,auth,storage to authenticated,anon;
     grant all on storage.objects to authenticated;
-    alter default privileges in schema public grant all on tables to authenticated;
     create publication supabase_realtime;
   `;
 // Compare persisted records and effective policy/grant definitions, not object IDs.
@@ -65,6 +65,22 @@ try {
   ).replace(/create extension if not exists pgcrypto;/i, "");
   await db.exec(setup);
   console.log("complete schema executes: passed");
+  assert.equal(
+    (
+      await rows(
+        "select has_table_privilege('authenticated','public.profiles','select') as granted",
+      )
+    )[0].granted,
+    true,
+  );
+  assert.equal(
+    (
+      await rows(
+        "select has_table_privilege('authenticated','public.unrelated_app_data','select') as granted",
+      )
+    )[0].granted,
+    false,
+  );
   await db.exec(setup);
   console.log("complete setup is repeatable: passed");
   const improvements = await readFile(
