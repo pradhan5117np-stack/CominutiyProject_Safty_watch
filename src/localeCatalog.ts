@@ -95,6 +95,7 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Confirm cancellation": "रद्द करने की पुष्टि करें",
     Connected: "जुड़ गया",
     "Connected by you.": "आपके साथ जुड़ा हुआ।",
+    "Continue with Google": "Google से जारी रखें",
     Contact: "संपर्क करें",
     "Contact camera owner": "कैमरा मालिक से संपर्क करें",
     "Contact companion": "साथी से संपर्क करें",
@@ -360,6 +361,8 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Short, clear title": "छोटा, स्पष्ट शीर्षक",
     "Sign in securely with your email. Connect with neighbors, share updates and look out for each other.":
       "अपने ईमेल से सुरक्षित साइन-इन करें। पड़ोसियों से जुड़ें, सूचनाएँ साझा करें और एक-दूसरे का ध्यान रखें।",
+    "Sign in securely with Google. Connect with neighbors, share updates and look out for each other.":
+      "Google से सुरक्षित साइन-इन करें। पड़ोसियों से जुड़ें, सूचनाएँ साझा करें और एक-दूसरे का ध्यान रखें।",
     "Sign in with your mobile number. Other residents never see it.":
       "अपने मोबाइल नंबर से साइन-इन करें। अन्य निवासियों को यह नहीं दिखता।",
     "Sign out": "साइन आउट करें",
@@ -589,6 +592,7 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Confirm cancellation": "ರದ್ದತಿಯನ್ನು ಖಚಿತಪಡಿಸಿ",
     Connected: "ಸಂಪರ್ಕಿಸಲಾಗಿದೆ",
     "Connected by you.": "ನಿಮ್ಮಿಂದ ಸಂಪರ್ಕಗೊಂಡಿದೆ.",
+    "Continue with Google": "Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ",
     Contact: "ಸಂಪರ್ಕಿಸಿ",
     "Contact camera owner": "ಕ್ಯಾಮೆರಾ ಮಾಲೀಕರನ್ನು ಸಂಪರ್ಕಿಸಿ",
     "Contact companion": "ಜೊತೆಗಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ",
@@ -856,6 +860,8 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Short, clear title": "ಚಿಕ್ಕ, ಸ್ಪಷ್ಟ ಶೀರ್ಷಿಕೆ",
     "Sign in securely with your email. Connect with neighbors, share updates and look out for each other.":
       "ನಿಮ್ಮ ಇಮೇಲ್ ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಸೈನ್-ಇನ್ ಮಾಡಿ. ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಿ, ಮಾಹಿತಿ ಹಂಚಿ ಮತ್ತು ಪರಸ್ಪರ ಕಾಳಜಿ ವಹಿಸಿ.",
+    "Sign in securely with Google. Connect with neighbors, share updates and look out for each other.":
+      "Google ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಸೈನ್-ಇನ್ ಮಾಡಿ. ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಿ, ಮಾಹಿತಿ ಹಂಚಿ ಮತ್ತು ಪರಸ್ಪರ ಕಾಳಜಿ ವಹಿಸಿ.",
     "Sign in with your mobile number. Other residents never see it.":
       "ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ ಸೈನ್-ಇನ್ ಮಾಡಿ. ಇತರ ನಿವಾಸಿಗಳಿಗೆ ಅದು ಕಾಣಿಸುವುದಿಲ್ಲ.",
     "Sign out": "ಸೈನ್ ಔಟ್ ಮಾಡಿ",

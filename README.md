@@ -1,6 +1,6 @@
 # Neighborhood Safety Watch
 
-A community safety PWA at [pradhan5117np-stack.github.io/CominutiyProject_Safty_watch](https://pradhan5117np-stack.github.io/CominutiyProject_Safty_watch/). The public site currently runs as a local demo because the supplied Supabase project has no app tables yet. Local mode shares data among tabs in one browser through `localStorage` and `BroadcastChannel`; it does **not** sync across devices. The cloud adapter uses verified email sign-in, Postgres access policies, Realtime and private Storage. Its hosted behavior needs verification after database setup; see [docs/STATUS.md](docs/STATUS.md).
+A community safety PWA at [pradhan5117np-stack.github.io/CominutiyProject_Safty_watch](https://pradhan5117np-stack.github.io/CominutiyProject_Safty_watch/). Use the [public demo](https://pradhan5117np-stack.github.io/CominutiyProject_Safty_watch/?demo=1) to demonstrate the app without cloud accounts. Demo data stays in the current browser through `localStorage` and `BroadcastChannel`; it does **not** sync across devices. The main app is configured for Supabase cloud data, Postgres access policies, Realtime and private Storage. Google OAuth must be enabled in Supabase before members can sign in. See [docs/SETUP_ONCE.md](docs/SETUP_ONCE.md) and [docs/STATUS.md](docs/STATUS.md).
 
 ## Run locally
 
@@ -17,11 +17,11 @@ Open the local URL shown by Vite. Open its LAN URL on a phone on the same Wi-Fi.
 
 ## Cloud setup
 
-Follow [docs/SETUP_ONCE.md](docs/SETUP_ONCE.md). The provided project URL and public key are already saved in the ignored `.env.local` file on this computer. The schema still needs to be applied. Restart with `npm run dev` for cloud mode once setup is complete. The GitHub Pages workflow reads the same values from repository **variables**. The full SQL setup is [supabase/setup.sql](supabase/setup.sql).
+Follow [docs/SETUP_ONCE.md](docs/SETUP_ONCE.md) to configure Google OAuth for the existing Supabase project. Its schema and GitHub Pages cloud variables are configured. Local cloud mode uses `.env.local`; local demo mode uses `npm run dev:demo`. The full SQL setup is [supabase/setup.sql](supabase/setup.sql).
 
 ## Important limits
 
-- Local demo codes appear inside the app and do not verify identity. Cloud mode uses a verified email link or code and does not derive passwords from phone numbers.
+- Local demo codes appear inside the app and do not verify identity. Cloud mode signs users in with Google OAuth and requires the returned Google email to be verified.
 - The app does not contact police or an ambulance. The `112` button opens the device dialer.
 - Audio calls require microphone permission and an open app on both devices. Public STUN may fail on some networks; configure TURN variables for better reachability.
 - Location sharing requires browser permission and an HTTPS origin (or localhost). It stops when the SOS ends.

@@ -50,6 +50,10 @@
   background: var(--card);
   margin-bottom: 24px;
 }
+.cloud-auth-symbol > svg {
+  width: 34px;
+  height: 34px;
+}
 .cloud-auth h1 {
   font-size: 2.2rem;
   line-height: 1.15;
@@ -65,11 +69,42 @@
   line-height: 1.6;
   margin-bottom: 30px;
 }
-.cloud-auth .primary {
+.cloud-auth .google-signin {
+  width: 100%;
+  min-height: 54px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 12px;
+  padding: 12px 18px;
+  border: 1px solid #d2d7de;
+  border-radius: 14px;
+  background: #fff;
+  color: #202124;
+  font-size: 0.94rem;
+  font-weight: 600;
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    border-color 160ms ease;
+}
+.cloud-auth .google-signin:hover:not(:disabled) {
+  border-color: #aab2be;
+  box-shadow: 0 5px 16px #172d4b16;
+  transform: translateY(-1px);
+}
+.cloud-auth .google-signin:focus-visible {
+  outline: 3px solid #4285f466;
+  outline-offset: 3px;
+}
+.cloud-auth .google-signin:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+.cloud-auth .google-signin svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 .cloud-auth-note {
   color: var(--muted);
