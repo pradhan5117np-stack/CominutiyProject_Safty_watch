@@ -6,6 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 // Runs real PostgreSQL RLS locally. Auth, Storage metadata and roles are fixtures;
 // hosted Auth delivery, Storage APIs and Realtime still require cloud checks.
 const db = new PGlite();
+let primaryClosed = false;
 const admin = randomUUID(),
   resident = randomUUID(),
   other = randomUUID(),
@@ -15,8 +16,7 @@ const actor = async (id) => {
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
 };
 const rows = async (sql, params) => (await db.query(sql, params)).rows;
-try {
-  await db.exec(`
+const bootstrapSql = `
     create role anon; create role authenticated;
     create schema auth; create schema storage;
     create table auth.users(id uuid primary key, email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
@@ -29,19 +29,49 @@ try {
     grant all on storage.objects to authenticated;
     alter default privileges in schema public grant all on tables to authenticated;
     create publication supabase_realtime;
-  `);
+  `;
+// Compare persisted records and effective policy/grant definitions, not object IDs.
+const snapshot = async () => {
+  const tables = await rows(
+    "select schemaname,tablename from pg_tables where schemaname in ('public','auth','storage') order by schemaname,tablename",
+  );
+  const records = {};
+  const quote = (name) => `"${name.replaceAll('"', '""')}"`;
+  for (const { schemaname, tablename } of tables) {
+    records[`${schemaname}.${tablename}`] = await rows(
+      `select to_jsonb(t) as row from ${quote(schemaname)}.${quote(tablename)} t order by to_jsonb(t)::text`,
+    );
+  }
+  return {
+    records,
+    policies: await rows(
+      "select * from pg_policies where schemaname in ('public','storage') order by schemaname,tablename,policyname",
+    ),
+    grants: await rows(
+      "select * from information_schema.role_table_grants where table_schema in ('public','storage') order by table_schema,table_name,grantee,privilege_type",
+    ),
+    columnGrants: await rows(
+      "select * from information_schema.role_column_grants where table_schema in ('public','storage') order by table_schema,table_name,column_name,grantee,privilege_type",
+    ),
+    functions: await rows(
+      "select p.oid::regprocedure::text as name,pg_get_functiondef(p.oid) as definition,p.proacl::text as grants from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' order by name",
+    ),
+  };
+};
+try {
+  await db.exec(bootstrapSql);
   const setup = (
     await readFile(new URL("../supabase/setup.sql", import.meta.url), "utf8")
   ).replace(/create extension if not exists pgcrypto;/i, "");
   await db.exec(setup);
   console.log("complete schema executes: passed");
-  // Applying the upgrade twice must preserve data and existing permissions.
-  await db.exec(
-    await readFile(
-      new URL("../supabase/improvements.sql", import.meta.url),
-      "utf8",
-    ),
+  await db.exec(setup);
+  console.log("complete setup is repeatable: passed");
+  const improvements = await readFile(
+    new URL("../supabase/improvements.sql", import.meta.url),
+    "utf8",
   );
+  await db.exec(improvements);
   console.log("upgrade migration is repeatable: passed");
   for (const id of [admin, resident, other, pending])
     await db.query(
@@ -259,6 +289,56 @@ try {
     0,
   );
   console.log("footage owner upload, recipient access and expiry: passed");
-} finally {
+  await db.exec("reset role");
+  const beforeRerun = await snapshot();
+  for (const migration of [setup, setup, improvements, improvements]) {
+    await db.exec(migration);
+    assert.deepEqual(await snapshot(), beforeRerun);
+  }
+  console.log(
+    "populated setup and upgrade reruns preserve records and access rules: passed",
+  );
+  // Release the first PostgreSQL instance before booting the recovery fixture.
   await db.close();
+  primaryClosed = true;
+
+  // Reproduce a partially applied older setup with the policy from error 42710.
+  const partial = new PGlite();
+  try {
+    await partial.exec(bootstrapSql);
+    await partial.exec(`
+      create table public.streets(id uuid primary key default gen_random_uuid(),name text not null unique,created_at timestamptz not null default now());
+      alter table public.streets enable row level security;
+      create policy "streets read" on public.streets for select to authenticated using(true);
+      insert into public.streets(name) values('Existing street');
+    `);
+    const existing = (await partial.query("select * from public.streets")).rows;
+    await partial.exec(setup);
+    assert.deepEqual(
+      (
+        await partial.query(
+          "select * from public.streets where name='Existing street'",
+        )
+      ).rows,
+      existing,
+    );
+    assert.equal(
+      (
+        await partial.query(
+          "select count(*)::integer as total from pg_policies where schemaname='public' and tablename='streets' and policyname='streets read'",
+        )
+      ).rows[0].total,
+      1,
+    );
+    console.log(
+      "partial setup with an existing streets policy recovers without data loss: passed",
+    );
+  } finally {
+    await partial.close();
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+} finally {
+  if (!primaryClosed) await db.close();
 }
