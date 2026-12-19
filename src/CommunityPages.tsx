@@ -1,7 +1,9 @@
+import { tr } from "./localize";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Plus, MapPin, Search, X } from "lucide-react";
 import L from "leaflet";
+import { FootageAccess } from "./FootageAccess";
 import {
   service,
   isAdmin,
@@ -25,6 +27,10 @@ const titles: Record<CommunityTable, string> = {
   cctv_requests: "Footage requests",
   announcements: "Announcements",
   audit_logs: "Activity log",
+  escort_requests: "Escort requests",
+  child_reports: "Child safety reports",
+  call_sessions: "Call history",
+  sos_escalations: "SOS reminders",
 };
 const dates = (value?: string) =>
   value
@@ -66,7 +72,7 @@ function HazardMap({ records }: { records: CommunityRecord[] }) {
     <div
       ref={container}
       className="community-map"
-      aria-label="Reported hazards map"
+      aria-label={tr("Reported hazards map")}
     />
   ) : null;
 }
@@ -177,14 +183,16 @@ export function CommunityRecordsPage({
   function locate() {
     setError("");
     if (!navigator.geolocation) {
-      setError("Location is unavailable. You can still describe the place.");
+      setError(
+        tr("Location is unavailable. You can still describe the place."),
+      );
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (p) => setLocation({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () =>
         setError(
-          "Location could not be read. Describe the place in your report.",
+          tr("Location could not be read. Describe the place in your report."),
         ),
       { timeout: 10000 },
     );
@@ -195,7 +203,7 @@ export function CommunityRecordsPage({
         <Link
           className="round outline"
           to="/utilities"
-          aria-label="Back to utilities"
+          aria-label={tr("Back to utilities")}
         >
           <ArrowLeft />
         </Link>
@@ -213,34 +221,36 @@ export function CommunityRecordsPage({
         )}
       </div>
       <h1 className="headline">
-        <span>Community</span>
+        <span>{tr("Community")}</span>
         <strong>{titles[table]}</strong>
       </h1>
       {isCamera && (
         <>
           <p className="muted">
-            Register a camera you own. Requests go to its owner; camera feeds
-            are never shown here.
+            {tr(
+              "Register a camera you own. Requests go to its owner; camera feeds are never shown here.",
+            )}
           </p>
           <Link className="feature-link" to="/footage-requests">
-            View footage requests
+            {tr("View footage requests")}
           </Link>
         </>
       )}
       {isWater && (
         <Link className="feature-link" to="/drainage">
-          Report blocked drains or flooding
+          {tr("Report blocked drains or flooding")}
         </Link>
       )}
       {isRequest && (
         <p className="muted">
-          Owner approval lasts 24 hours. Arrange footage directly with the owner
-          in private chat. This app does not provide video access.
+          {tr(
+            "Owner approval lasts 24 hours. The owner can share a private video clip during that time. Access closes when the approval expires.",
+          )}
         </p>
       )}
       {table === "drainage_reports" && (
         <p className="muted">
-          Each new drainage report also appears in the hazard list.
+          {tr("Each new drainage report also appears in the hazard list.")}
         </p>
       )}
       {error && (
@@ -252,12 +262,14 @@ export function CommunityRecordsPage({
         <form className="record-form stack" onSubmit={(e) => void submit(e)}>
           <div className="topline">
             <h2>
-              {requestCamera ? "Request footage" : "Add a community update"}
+              {requestCamera
+                ? tr("Request footage")
+                : tr("Add a community update")}
             </h2>
             <button
               type="button"
               className="round outline"
-              aria-label="Close form"
+              aria-label={tr("Close form")}
               onClick={() => {
                 setAdding(false);
                 setRequestCamera("");
@@ -268,19 +280,21 @@ export function CommunityRecordsPage({
           </div>
           {requestCamera ? (
             <label>
-              Reason and time period
+              {tr("Reason and time period")}
               <textarea
                 name="reason"
                 required
                 minLength={2}
                 maxLength={2000}
-                placeholder="Describe the incident and the date/time needed"
+                placeholder={tr(
+                  "Describe the incident and the date/time needed",
+                )}
               />
             </label>
           ) : isWater ? (
             <>
               <label>
-                Street
+                {tr("Street")}
                 <input
                   name="street"
                   required
@@ -289,26 +303,28 @@ export function CommunityRecordsPage({
                 />
               </label>
               <label>
-                Start time
+                {tr("Start time")}
                 <input name="starts_at" type="datetime-local" required />
               </label>
               <label>
-                End time
+                {tr("End time")}
                 <input name="ends_at" type="datetime-local" required />
               </label>
               <label>
-                Source
-                <select name="source" aria-label="Source">
-                  <option>Community-reported</option>
-                  <option>Estimated</option>
-                  {admin && <option>Official</option>}
+                {tr("Source")}
+                <select name="source" aria-label={tr("Source")}>
+                  <option value="Community-reported">
+                    {tr("Community-reported")}
+                  </option>
+                  <option value="Estimated">{tr("Estimated")}</option>
+                  {admin && <option value="Official">{tr("Official")}</option>}
                 </select>
               </label>
             </>
           ) : isCamera ? (
             <>
               <label>
-                Street
+                {tr("Street")}
                 <input
                   name="street"
                   required
@@ -317,20 +333,20 @@ export function CommunityRecordsPage({
                 />
               </label>
               <label>
-                Camera coverage
+                {tr("Camera coverage")}
                 <textarea
                   name="description"
                   required
                   minLength={2}
                   maxLength={2000}
-                  placeholder="Describe the public area covered"
+                  placeholder={tr("Describe the public area covered")}
                 />
               </label>
             </>
           ) : (
             <>
               <label>
-                Title
+                {tr("Title")}
                 <input
                   name="title"
                   required
@@ -338,19 +354,19 @@ export function CommunityRecordsPage({
                   maxLength={120}
                   placeholder={
                     table === "lost_found"
-                      ? "Lost or found: item description"
-                      : "Short, clear title"
+                      ? tr("Lost or found: item description")
+                      : tr("Short, clear title")
                   }
                 />
               </label>
               <label>
-                Details
+                {tr("Details")}
                 <textarea
                   name="body"
                   required
                   minLength={2}
                   maxLength={2000}
-                  placeholder="Include the location and useful details"
+                  placeholder={tr("Include the location and useful details")}
                 />
               </label>
               {table === "hazards" && (
@@ -358,18 +374,18 @@ export function CommunityRecordsPage({
                   <button type="button" className="secondary" onClick={locate}>
                     <MapPin />{" "}
                     {location
-                      ? "Update report location"
-                      : "Use my current location"}
+                      ? tr("Update report location")
+                      : tr("Use my current location")}
                   </button>
                   {location && (
                     <p className="muted">
-                      Location added to this report.{" "}
+                      {tr("Location added to this report.")}{" "}
                       <button
                         type="button"
                         className="text-button"
                         onClick={() => setLocation(null)}
                       >
-                        Remove
+                        {tr("Remove")}
                       </button>
                     </p>
                   )}
@@ -378,7 +394,11 @@ export function CommunityRecordsPage({
             </>
           )}
           <button className="primary" disabled={busy}>
-            {busy ? "Saving…" : requestCamera ? "Send request" : "Save update"}
+            {busy
+              ? tr("Saving…")
+              : requestCamera
+                ? tr("Send request")
+                : tr("Save update")}
           </button>
         </form>
       )}
@@ -386,7 +406,7 @@ export function CommunityRecordsPage({
         <Search size={20} />
         <input
           aria-label={`Search ${titles[table]}`}
-          placeholder="Search updates"
+          placeholder={tr("Search updates")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -407,13 +427,13 @@ export function CommunityRecordsPage({
       {table === "hazards" && <HazardMap records={records} />}
       {!records.length && (
         <div className="simple-card">
-          <h2>No updates yet</h2>
+          <h2>{tr("No updates yet")}</h2>
           <p className="muted">
             {search || filter !== "all"
-              ? "Try another search or filter."
+              ? tr("Try another search or filter.")
               : canCreate
-                ? "Use the plus button to share the first update."
-                : "Community updates will appear here."}
+                ? tr("Use the plus button to share the first update.")
+                : tr("Community updates will appear here.")}
           </p>
         </div>
       )}
@@ -450,17 +470,27 @@ export function CommunityRecordsPage({
               <p>
                 <time>{dates(record.starts_at)}</time>
                 <br />
-                to <time>{dates(record.ends_at)}</time>
+                {tr("to")}
+                <time>{dates(record.ends_at)}</time>
               </p>
             )}
             {record.expires_at && (
               <p className="muted">
-                Approval expires: {dates(record.expires_at)}
+                {tr("Approval expires:")}
+                {dates(record.expires_at)}
               </p>
             )}
             <p className="muted">
               {displayName(owner)} · {dates(record.created_at)}
             </p>
+            {isRequest && (
+              <FootageAccess
+                request={record}
+                ownerId={camera?.owner_id}
+                me={me}
+                reload={reload}
+              />
+            )}
             <div className="record-actions">
               {record.lat != null && record.lng != null && (
                 <a
@@ -469,7 +499,7 @@ export function CommunityRecordsPage({
                   rel="noreferrer"
                   href={`https://www.openstreetmap.org/?mlat=${record.lat}&mlon=${record.lng}#map=17/${record.lat}/${record.lng}`}
                 >
-                  Open in maps
+                  {tr("Open in maps")}
                 </a>
               )}
               {statusTable && (ownerId === me.id || admin) && (
@@ -487,7 +517,9 @@ export function CommunityRecordsPage({
                     )
                   }
                 >
-                  {record.status === "resolved" ? "Reopen" : "Mark resolved"}
+                  {record.status === "resolved"
+                    ? tr("Reopen")
+                    : tr("Mark resolved")}
                 </button>
               )}
               {isCamera && ownerId !== me.id && (
@@ -499,7 +531,7 @@ export function CommunityRecordsPage({
                     setError("");
                   }}
                 >
-                  Request footage
+                  {tr("Request footage")}
                 </button>
               )}
               {isRequest &&
@@ -520,7 +552,7 @@ export function CommunityRecordsPage({
                         )
                       }
                     >
-                      Approve for 24 hours
+                      {tr("Approve for 24 hours")}
                     </button>
                     <button
                       className="secondary"
@@ -536,20 +568,21 @@ export function CommunityRecordsPage({
                         )
                       }
                     >
-                      Reject
+                      {tr("Reject")}
                     </button>
                   </>
                 )}
               {ownerId && ownerId !== me.id && !isAudit && (
                 <Link className="text-button" to={`/chat/${ownerId}`}>
-                  Contact {isCamera ? "owner" : "member"}
+                  {tr("Contact")}
+                  {isCamera ? tr("owner") : tr("member")}
                 </Link>
               )}
               {isRequest &&
                 record.requester_id === me.id &&
                 camera?.owner_id && (
                   <Link className="text-button" to={`/chat/${camera.owner_id}`}>
-                    Contact camera owner
+                    {tr("Contact camera owner")}
                   </Link>
                 )}
             </div>
@@ -566,8 +599,8 @@ export function AdminOverview({ me, data, reload }: Props) {
   if (!isAdmin(me))
     return (
       <div className="page">
-        <h1>Admin access required</h1>
-        <Link to="/">Return home</Link>
+        <h1>{tr("Admin access required")}</h1>
+        <Link to="/">{tr("Return home")}</Link>
       </div>
     );
   return (
@@ -575,21 +608,22 @@ export function AdminOverview({ me, data, reload }: Props) {
       <Link
         className="round outline"
         to="/settings"
-        aria-label="Back to settings"
+        aria-label={tr("Back to settings")}
       >
         <ArrowLeft />
       </Link>
       <h1 className="headline">
-        <span>Community</span>
-        <strong>Administration</strong>
+        <span>{tr("Community")}</span>
+        <strong>{tr("Administration")}</strong>
       </h1>
       <div className="simple-card">
         <h2>
-          {data.profiles.filter((p) => !p.approved).length} pending members
+          {data.profiles.filter((p) => !p.approved).length}
+          {tr("pending members")}
         </h2>
         <p>
-          {data.alerts.filter((a) => a.status === "pending").length} alerts
-          awaiting review
+          {data.alerts.filter((a) => a.status === "pending").length}
+          {tr("alerts awaiting review")}
         </p>
       </div>
       {error && (
@@ -599,7 +633,7 @@ export function AdminOverview({ me, data, reload }: Props) {
       )}
       {me.admin_role === "community_admin" && (
         <label className="setting-row">
-          Auto-approve new members
+          {tr("Auto-approve new members")}
           <input
             type="checkbox"
             checked={data.autoApprove}
@@ -624,16 +658,69 @@ export function AdminOverview({ me, data, reload }: Props) {
         </label>
       )}
       <Link className="feature-link" to="/members">
-        Manage members
+        {tr("Manage members")}
+      </Link>
+      {me.admin_role === "community_admin" && (
+        <form
+          className="stack simple-card"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            setBusy(true);
+            setError("");
+            try {
+              await service.setEscalationSeconds(
+                Number(form.get("seconds")),
+                me.id,
+              );
+              await reload();
+            } catch (err) {
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not update reminder interval.",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <label>
+            {tr("SOS reminder interval (seconds)")}
+            <input
+              key={data.escalationSeconds}
+              type="number"
+              name="seconds"
+              min={30}
+              max={600}
+              step={1}
+              defaultValue={data.escalationSeconds}
+              required
+            />
+          </label>
+          <button className="secondary" disabled={busy}>
+            {tr("Save reminder interval")}
+          </button>
+        </form>
+      )}
+      <Link className="feature-link" to="/child-safety">
+        {tr("Restricted child-safety reports")}
+      </Link>
+      <Link className="feature-link" to="/escort">
+        {tr("Escort requests")}
+      </Link>
+      <Link className="feature-link" to="/moderation">
+        {tr("Content reports (")}
+        {data.reports.filter((r) => r.status === "open").length})
       </Link>
       <Link className="feature-link" to="/alerts">
-        Review alerts
+        {tr("Review alerts")}
       </Link>
       <Link className="feature-link" to="/announcements">
-        Publish announcements
+        {tr("Publish announcements")}
       </Link>
       <Link className="feature-link" to="/audit">
-        View activity log
+        {tr("View activity log")}
       </Link>
     </div>
   );

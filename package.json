@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "dev:demo": "vite --mode demo --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --max-warnings 0",
@@ -14,7 +15,9 @@
     "test:pwa": "node scripts/pwa.mjs",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" vite.config.ts",
     "preview": "vite preview --host 0.0.0.0",
-    "preview:mobile": "vite preview --host 0.0.0.0"
+    "preview:mobile": "vite preview --host 0.0.0.0",
+    "test:database": "node scripts/test-database.mjs",
+    "db:compose": "node scripts/compose-schema.mjs"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.2.8",
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^9.39.0",
     "@playwright/test": "^1.57.0",
     "@types/leaflet": "^1.9.21",

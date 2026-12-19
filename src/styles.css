@@ -607,22 +607,63 @@ input[type="checkbox"] {
   gap: 2px;
 }
 .tabbar a {
+  flex: 1;
   height: 48px;
   min-width: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 3px;
   border-radius: 24px;
   color: var(--muted);
-  padding: 0 9px;
-  font-size: 0.9rem;
+  padding: 0 4px;
+  font-size: 0.72rem;
+  flex-direction: column;
   white-space: nowrap;
+}
+.home-shortcuts {
+  margin: 24px 0;
+}
+.home-shortcuts h2 {
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.shortcut-grid a {
+  min-height: 92px;
+  padding: 11px 9px;
+  border-radius: 18px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+  font-size: 0.76rem;
+  line-height: 1.15;
+}
+.shortcut-grid a span {
+  overflow-wrap: anywhere;
+}
+.shortcut-grid a svg {
+  color: var(--info);
+}
+.shortcut-grid a:active {
+  background: var(--slate);
 }
 .tabbar a.active {
   background: #fff;
   color: #000;
   font-weight: 500;
+}
+.tabbar a span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .subheader,
 .topline {

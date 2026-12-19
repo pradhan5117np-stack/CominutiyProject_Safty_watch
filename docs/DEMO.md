@@ -1,6 +1,6 @@
 # Five-minute demo
 
-Use any names and phone numbers the presenters choose; the app contains no preloaded people.
+Use any names the presenters choose; the app contains no preloaded people. In cloud mode, each person needs a working email address and opens the verification email. In local demo mode, use separate tabs in one browser and any demo mobile numbers.
 
 1. First person registers. The first member is community admin.
 2. Second person opens the same URL on another device and registers as an Emergency volunteer.

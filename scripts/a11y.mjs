@@ -59,6 +59,16 @@ try {
     await page.getByRole("button", { name: `Add ${label}` }).click();
     await check(`${route} form`);
   }
+  await page.goto("http://127.0.0.1:5173/#/escort");
+  await page.getByRole("button", { name: "New Walk together request" }).click();
+  await check("escort request form");
+  await page.goto("http://127.0.0.1:5173/#/child-safety");
+  await page.getByRole("button", { name: "New Child safety request" }).click();
+  await check("restricted child report form");
+  await page.goto("http://127.0.0.1:5173/#/moderation");
+  await check("moderation queue");
+  await page.goto("http://127.0.0.1:5173/#/call-history");
+  await check("call history");
   await page.goto("http://127.0.0.1:5173/#/settings");
   await page.getByLabel("Theme").selectOption("light");
   await page.getByLabel("Text size").selectOption("1.5");

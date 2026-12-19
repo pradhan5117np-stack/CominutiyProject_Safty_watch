@@ -1,17 +1,12 @@
-# One-time cloud setup
+# One-time Supabase setup
 
-1. Create a Supabase project at [supabase.com](https://supabase.com). Wait for it to finish provisioning.
-2. In **Authentication → Sign In / Providers → Email**, turn **Confirm email** off and save. Demo sign-in requires an immediate session.
-3. Open **SQL Editor**, create a new query, paste the whole contents of [`supabase/setup.sql`](../supabase/setup.sql), and run it once. Check for a success message. The file creates tables, policies, RPCs, realtime publication entries, storage buckets, and generic safety guides.
-4. In **Project Settings → API**, copy the project URL and **anon public** key. Do not copy or store a service-role key.
-5. In this project, copy `.env.example` to `.env.local`, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then restart `npm run dev`.
-6. For GitHub Pages, open the repository's **Settings → Secrets and variables → Actions → Variables**. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Open **Settings → Pages**, select **GitHub Actions** as the source, then push to `main` or run the workflow manually.
-7. Open two separate browsers or devices with the deployed URL. Register distinct numbers and names. Verify that the second member appears in Directory and that SOS arrives across devices.
+The project is `zlfvnxsemycpnlxqgtjo` at `https://zlfvnxsemycpnlxqgtjo.supabase.co`. Its public publishable key is already saved in the ignored `.env.local` on this computer. Never paste a service-role key into the app or GitHub variables.
 
-The demo SMS is displayed inside the app. It is not a real SMS. The number-derived cloud password is predictable, so this project is for demonstration only until real phone verification replaces it.
+1. Connect the Supabase project to this chat so the agent can apply and verify the schema. If that connection is unavailable, open this project's **SQL Editor**, paste all of [`supabase/setup.sql`](../supabase/setup.sql), and run it once. The script creates tables, row policies, functions, Realtime publications and private Storage buckets. The publishable key cannot run SQL migrations.
+2. Keep **Authentication → Providers → Email** enabled with email confirmation on. The app uses a real email link or email code. Configure **Authentication → URL Configuration**: set Site URL to `https://pradhan5117np-stack.github.io/CominutiyProject_Safty_watch/` and allow that URL as a redirect. Add `http://localhost:5173/` as a redirect for local cloud tests. Configure SMTP when email volume exceeds hosted trial limits.
+3. If this database was created with an earlier version of `setup.sql`, run [`supabase/improvements.sql`](../supabase/improvements.sql) instead. The migration keeps existing data. Existing demo accounts cannot verify synthetic email addresses; real members must create verified email accounts. Do not migrate private identity data by matching unverified phone numbers.
+4. Restart Vite with `npm run dev`. Local demo mode remains available through `npm run dev:demo`. The latter overrides the cloud variables for browser tests.
+5. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as GitHub Actions **repository variables**. The deployment workflow reads them during the production build. Publish only after the schema is applied and a multi-account cloud test passes. If the variables are unset, GitHub Pages remains a local demo that does not sync between devices.
+6. Test with two different verified email accounts and browser contexts. Check registration, pending member approval, directory visibility, SOS and live location, chat, photos, calls, reports and footage access. Use a third unrelated account to verify restricted reports and private footage are invisible. The automated SQL policy checks run with `npm run test:database`.
 
-## Updating an existing project
-
-If you previously ran the earlier setup, run [`supabase/improvements.sql`](../supabase/improvements.sql) once in SQL Editor. It adds photo support, membership controls, community activity triggers, camera review and Realtime for the new utility screens. New projects should use `setup.sql`, which already includes this migration. The migration has not been executed against a connected cloud project in this session.
-
-Camera approval expires after 24 hours and records permission to arrange footage with the owner. Video delivery is not implemented. Photos use private Storage buckets and signed URLs; their access policies still require verification with separate cloud accounts.
+The first registered member becomes the community administrator. Register the intended administrator first. New member approval is configurable in the admin screen. The app does not dispatch emergency services; `Call 112` opens the phone dialer.

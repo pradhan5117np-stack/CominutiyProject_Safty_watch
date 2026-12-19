@@ -1,3 +1,4 @@
+import { tr } from "./localize";
 import {
   useCallback,
   useEffect,
@@ -26,6 +27,7 @@ import {
   Home as HomeIcon,
   MapPin,
   MessageCircle,
+  Menu,
   Mic,
   MicOff,
   Phone,
@@ -42,6 +44,12 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { CloudSignIn } from "./CloudSignIn";
+import { CarePage } from "./CarePages";
+import { OfflineSos } from "./OfflineSos";
+import { queueSos, pendingSos } from "./sosQueue";
+import { CallHistory } from "./CallHistory";
+import { errorMessage, supabase } from "./supabase";
 import L from "leaflet";
 import {
   chatId,
@@ -60,8 +68,17 @@ import { signaler, type CallSignal } from "./calls";
 import { blankCommunity } from "./community";
 import { CommunityRecordsPage, AdminOverview } from "./CommunityPages";
 import { Photo } from "./Photo";
+import { Dashboard, WorkspaceSidebar } from "./Workspace";
+import {
+  ConversationControls,
+  ModerationPage,
+  ReportAction,
+} from "./SafetyTools";
 
 const empty: Snapshot = {
+  escalationSeconds: 60,
+  blocks: [],
+  reports: [],
   community: blankCommunity(),
   autoApprove: true,
   profiles: [],
@@ -151,7 +168,7 @@ function StarMark() {
       className="star-mark"
       viewBox="0 0 64 64"
       role="img"
-      aria-label="Safety Watch star"
+      aria-label={tr("Safety Watch star")}
     >
       <polygon points={points} fill="currentColor" />
     </svg>
@@ -200,7 +217,9 @@ function LocationMap({ lat, lng }: { lat: number; lng: number }) {
       map.remove();
     };
   }, [lat, lng]);
-  return <div className="map" ref={node} aria-label="Shared location map" />;
+  return (
+    <div className="map" ref={node} aria-label={tr("Shared location map")} />
+  );
 }
 
 function SignIn({
@@ -231,7 +250,7 @@ function SignIn({
     ) => {
       if (token !== attempt.current) return;
       if (Date.now() > deadline || value !== expected) {
-        setError("The code is incorrect or expired. Send a new code.");
+        setError(tr("The code is incorrect or expired. Send a new code."));
         return;
       }
       setLoading(true);
@@ -254,7 +273,7 @@ function SignIn({
   const sendCode = () => {
     const normalized = phone.replace(/\D/g, "");
     if (normalized.length < 10 || normalized.length > 15) {
-      setError("Enter a valid mobile number.");
+      setError(tr("Enter a valid mobile number."));
       return;
     }
     const bytes = new Uint32Array(1);
@@ -287,7 +306,7 @@ function SignIn({
     <div className="auth-page">
       <div className="language-pills">
         <Pill active={language === "en"} onClick={() => setLanguage("en")}>
-          English
+          {tr("English")}
         </Pill>
         <Pill active={language === "kn"} onClick={() => setLanguage("kn")}>
           ಕನ್ನಡ
@@ -299,16 +318,17 @@ function SignIn({
       {banner && (
         <div className="sms-banner" role="status">
           <span>
-            Demo SMS · Your code is <b>{code}</b>
+            {tr("Demo SMS · Your code is")}
+            <b>{code}</b>
           </span>
           <button
-            aria-label="Copy demo code"
+            aria-label={tr("Copy demo code")}
             onClick={() => void navigator.clipboard?.writeText(code)}
           >
             <Copy size={18} />
           </button>
           <button
-            aria-label="Dismiss demo SMS"
+            aria-label={tr("Dismiss demo SMS")}
             onClick={() => setBanner(false)}
           >
             <X size={18} />
@@ -318,7 +338,7 @@ function SignIn({
       <StarMark />
       <Heading first={t(language, "welcome")} second={t(language, "appName")} />
       <p className="muted intro">
-        Sign in with your mobile number. Other residents never see it.
+        {tr("Sign in with your mobile number. Other residents never see it.")}
       </p>
       <form onSubmit={submit} className="auth-form">
         <label htmlFor="phone">{t(language, "mobile")}</label>
@@ -345,7 +365,7 @@ function SignIn({
         <input
           className="otp-hidden"
           id="otp-input"
-          aria-label="Six digit code"
+          aria-label={tr("Six digit code")}
           inputMode="numeric"
           maxLength={6}
           value={typed}
@@ -353,7 +373,7 @@ function SignIn({
         />
         {code && (
           <button className="text-button" type="button" onClick={sendCode}>
-            Resend code
+            {tr("Resend code")}
           </button>
         )}
         {error && (
@@ -363,14 +383,14 @@ function SignIn({
         )}
         <button className="primary auth-submit" disabled={loading}>
           {loading
-            ? "Checking…"
+            ? tr("Checking…")
             : code
               ? t(language, "verify")
               : t(language, "send")}
         </button>
       </form>
       <p className="auth-footer">
-        Location is shared only during an SOS you send.
+        {tr("Location is shared only during an SOS you send.")}
       </p>
     </div>
   );
@@ -397,7 +417,7 @@ function Registration({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (name.trim().length < 2 || street.trim().length < 2 || !house.trim()) {
-      setError("Enter your name, street and house number.");
+      setError(tr("Enter your name, street and house number."));
       return;
     }
     setBusy(true);
@@ -419,11 +439,12 @@ function Registration({
   };
   return (
     <div className="page registration">
-      <div className="eyebrow">Your neighborhood</div>
-      <Heading first="Join your" second="Community" />
+      <div className="eyebrow">{tr("Your neighborhood")}</div>
+      <Heading first={tr("Join your")} second={tr("Community")} />
       <p className="muted">
-        Introduce yourself to the people on your street. Your number stays
-        private.
+        {tr(
+          "Introduce yourself to the people on your street. Your contact details stay private.",
+        )}
       </p>
       <form className="stack" onSubmit={submit}>
         <label>
@@ -432,7 +453,7 @@ function Registration({
             value={name}
             maxLength={80}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
+            placeholder={tr("Your name")}
             required
           />
         </label>
@@ -442,7 +463,7 @@ function Registration({
             <input
               value={street}
               onChange={(e) => setStreet(e.target.value)}
-              placeholder="Street name"
+              placeholder={tr("Street name")}
               required
             />
           ) : (
@@ -455,9 +476,9 @@ function Registration({
                 } else setStreet(e.target.value);
               }}
             >
-              <option>Street A</option>
-              <option>Street B</option>
-              <option value="new">Add my street</option>
+              <option value="Street A">{tr("Street A")}</option>
+              <option value="Street B">{tr("Street B")}</option>
+              <option value="new">{tr("Add my street")}</option>
             </select>
           )}
         </label>
@@ -467,36 +488,40 @@ function Registration({
             value={house}
             maxLength={30}
             onChange={(e) => setHouse(e.target.value)}
-            placeholder="House number"
+            placeholder={tr("House number")}
             required
           />
         </label>
         <label>
-          Preferred language
+          {tr("Preferred language")}
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as Language)}
           >
-            <option value="en">English</option>
+            <option value="en">{tr("English")}</option>
             <option value="kn">ಕನ್ನಡ</option>
             <option value="hi">हिन्दी</option>
           </select>
         </label>
         <label>
-          Role
+          {tr("Role")}
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as Registration["role"])}
           >
-            <option>Resident</option>
-            <option>Emergency volunteer</option>
-            <option>Senior resident</option>
-            <option>Parent or guardian</option>
+            <option value="Resident">{tr("Resident")}</option>
+            <option value="Emergency volunteer">
+              {tr("Emergency volunteer")}
+            </option>
+            <option value="Senior resident">{tr("Senior resident")}</option>
+            <option value="Parent or guardian">
+              {tr("Parent or guardian")}
+            </option>
           </select>
         </label>
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>
-          {busy ? "Joining…" : "Join community"}
+          {busy ? tr("Joining…") : tr("Join community")}
         </button>
       </form>
     </div>
@@ -509,78 +534,8 @@ type PageProps = {
   reload: () => Promise<void>;
   language: Language;
 };
-function HomePage({ me, data, language }: PageProps) {
-  const latest = data.alerts.find((a) => a.status === "published");
-  const unread = data.notices.filter(
-    (n) => n.user_id === me.id && !n.read_at,
-  ).length;
-  return (
-    <div className="page home-page">
-      <div className="home-header">
-        <Link to="/settings" aria-label={`${initials(me.name)} settings`}>
-          <Avatar name={me.name} />
-        </Link>
-        <div className="home-greeting">
-          <b>Hi, {me.name.split(" ")[0]}</b>
-          <small>
-            {me.street} · House {me.house}
-          </small>
-        </div>
-        <Link
-          to="/notifications"
-          className="round outline bell"
-          aria-label="Notifications"
-        >
-          <Bell size={22} />
-          {unread > 0 && <i />}
-        </Link>
-      </div>
-      <Heading
-        first={t(language, "yourSafety")}
-        second={t(language, "overview")}
-      />
-      <Link className="sos-card" to="/sos">
-        <div>
-          <h2>Emergency SOS</h2>
-          <p>Alerts nearby volunteers first. 112 is always one tap away.</p>
-        </div>
-        <span>SOS</span>
-      </Link>
-      {latest ? (
-        <Link to={`/alert/${latest.id}`} className="featured-alert">
-          <div>
-            <span className={`severity ${latest.severity.toLowerCase()}`}>
-              {latest.severity}
-            </span>
-            <small>Active alert</small>
-          </div>
-          <h2>{latest.title}</h2>
-          <p>
-            {me.street} · {since(latest.created_at)} · AI-suggested severity
-          </p>
-        </Link>
-      ) : (
-        <Link to="/alerts" className="featured-alert quiet">
-          <h2>No active alerts</h2>
-          <p>New community alerts will appear here.</p>
-        </Link>
-      )}
-      <div className="home-tiles">
-        <Link to="/water" className="water-tile">
-          <div>
-            Water supply <Droplet size={20} />
-          </div>
-          <strong>Schedule</strong>
-          <small>Community updates</small>
-        </Link>
-        <a href="tel:112" className="emergency-tile">
-          <div>Emergency</div>
-          <strong>112</strong>
-          <small>Tap to call</small>
-        </a>
-      </div>
-    </div>
-  );
+function HomePage({ me, data }: PageProps) {
+  return <Dashboard me={me} data={data} />;
 }
 
 function SosPage({ me, data, reload }: PageProps) {
@@ -595,6 +550,14 @@ function SosPage({ me, data, reload }: PageProps) {
   );
   const armTimer = useRef<number | undefined>(undefined);
   const send = async () => {
+    if (cloudConfigured && pendingSos(me.id)) {
+      setError(
+        tr(
+          "An SOS is already waiting for delivery. Check the delivery banner before sending again.",
+        ),
+      );
+      return;
+    }
     if (!armed) {
       setArmed(true);
       armTimer.current = window.setTimeout(() => setArmed(false), 4000);
@@ -602,6 +565,27 @@ function SosPage({ me, data, reload }: PageProps) {
     }
     clearTimeout(armTimer.current);
     setArmed(false);
+    if (cloudConfigured) {
+      try {
+        queueSos({
+          id: crypto.randomUUID(),
+          queuedAt: Date.now(),
+          payload: {
+            sender_id: me.id,
+            street: me.street,
+            status: "active",
+            location_enabled: share,
+          },
+        });
+      } catch {
+        setError(
+          tr(
+            "Your browser could not save the retry request. Please call 112 or try again.",
+          ),
+        );
+      }
+      return;
+    }
     setSending(true);
     try {
       const sos = await service.addSos({
@@ -622,12 +606,12 @@ function SosPage({ me, data, reload }: PageProps) {
     <div className="page sos-page">
       <div className="subheader">
         <Back />
-        <span>Nothing is sent until you tap twice</span>
+        <span>{tr("Nothing is sent until you tap twice")}</span>
       </div>
-      <Heading first="Emergency" second="SOS" />
+      <Heading first={tr("Emergency")} second={tr("SOS")} />
       {latest ? (
         <Link className="primary" to={`/sos/${latest.id}`}>
-          View your active SOS
+          {tr("View your active SOS")}
         </Link>
       ) : (
         <div className="sos-ring">
@@ -636,13 +620,13 @@ function SosPage({ me, data, reload }: PageProps) {
             disabled={sending}
             onClick={() => void send()}
           >
-            {armed ? "TAP AGAIN" : "SOS"}
+            {armed ? tr("TAP AGAIN") : tr("SOS")}
           </button>
         </div>
       )}
       {armed && (
         <p role="alert" className="center error">
-          Tap again within 4 seconds to send.
+          {tr("Tap again within 4 seconds to send.")}
         </p>
       )}
       {error && (
@@ -651,14 +635,18 @@ function SosPage({ me, data, reload }: PageProps) {
         </p>
       )}
       <div className="sos-bottom">
-        <h2>If nobody responds</h2>
-        <p>1 · Nearby emergency volunteers</p>
-        <p>2 · Street administrators</p>
-        <p>3 · Additional authorized group</p>
+        <h2>{tr("If nobody responds")}</h2>
+        <p>{tr("1 · Nearby emergency volunteers")}</p>
+        <p>{tr("2 · Street administrators")}</p>
+        <p>{tr("3 · Community administrators")}</p>
+        <small className="muted">
+          {tr("Reminders escalate every")} {data.escalationSeconds}{" "}
+          {tr("seconds while an authorized member has the app open.")}
+        </small>
       </div>
       <div className="sos-actions">
         <a className="primary" href="tel:112">
-          Call 112
+          {tr("Call 112")}
         </a>
         <label className="secondary share-toggle">
           <input
@@ -666,7 +654,7 @@ function SosPage({ me, data, reload }: PageProps) {
             checked={share}
             onChange={(e) => setShare(e.target.checked)}
           />
-          Share location
+          {tr("Share location")}
         </label>
       </div>
     </div>
@@ -702,10 +690,12 @@ function SosDetail({ me, data, reload }: PageProps) {
             position.coords.latitude,
             position.coords.longitude,
           )
-          .catch(() => setGeoError("Could not update location."));
+          .catch(() => setGeoError(tr("Could not update location.")));
       },
       () =>
-        setGeoError("Location permission denied. Your SOS is still active."),
+        setGeoError(
+          tr("Location permission denied. Your SOS is still active."),
+        ),
       { enableHighAccuracy: true, maximumAge: 3000 },
     );
     return () => navigator.geolocation.clearWatch(watch);
@@ -714,7 +704,10 @@ function SosDetail({ me, data, reload }: PageProps) {
     return (
       <div className="page">
         <Back />
-        <Empty title="SOS unavailable" detail="This request may have ended." />
+        <Empty
+          title={tr("SOS unavailable")}
+          detail="This request may have ended."
+        />
       </div>
     );
   const change = async (status: Sos["status"]) => {
@@ -732,17 +725,18 @@ function SosDetail({ me, data, reload }: PageProps) {
     <div className="page detail-page">
       <div className="subheader">
         <Back />
-        <span>Emergency request</span>
+        <span>{tr("Emergency request")}</span>
       </div>
       <Heading
-        first={mine ? "Your emergency" : `${displayName(sender)} needs`}
-        second="Help"
+        first={mine ? tr("Your emergency") : `${displayName(sender)} needs`}
+        second={tr("Help")}
       />
       <div className="status-card">
-        <span className="severity critical">SOS</span>
+        <span className="severity critical">{tr("SOS")}</span>
         <h2>{sos.status.replace("_", " ")}</h2>
         <p>
-          {sender?.street} · House {sender?.house} · {since(sos.created_at)}
+          {sender?.street} {tr("· House")} {sender?.house} ·{" "}
+          {since(sos.created_at)}
         </p>
       </div>
       {location ? (
@@ -754,14 +748,14 @@ function SosDetail({ me, data, reload }: PageProps) {
             rel="noreferrer"
             href={`https://www.google.com/maps?q=${location.lat},${location.lng}`}
           >
-            Open in maps
+            {tr("Open in maps")}
           </a>
         </>
       ) : (
         <p className="muted">
           {sos.location_enabled
-            ? "Waiting for live location…"
-            : "Location was not shared."}
+            ? tr("Waiting for live location…")
+            : tr("Location was not shared.")}
         </p>
       )}
       {geoError && (
@@ -770,7 +764,14 @@ function SosDetail({ me, data, reload }: PageProps) {
         </p>
       )}
       <div className="responses">
-        <h2>Response</h2>
+        <h2>{tr("Response")}</h2>
+        {data.community.sos_escalations
+          .filter((entry) => entry.sos_id === id)
+          .map((entry) => (
+            <p key={entry.id}>
+              {tr("Escalation")} {entry.stage} {tr("· Reminder sent")}
+            </p>
+          ))}
         {data.responses
           .filter((r) => r.sos_id === id)
           .map((r) => (
@@ -780,7 +781,7 @@ function SosDetail({ me, data, reload }: PageProps) {
             </p>
           ))}
         {!data.responses.some((r) => r.sos_id === id) && (
-          <p>No one has responded yet.</p>
+          <p>{tr("No one has responded yet.")}</p>
         )}
       </div>
       {!["resolved", "cancelled"].includes(sos.status) && (
@@ -788,14 +789,14 @@ function SosDetail({ me, data, reload }: PageProps) {
           {mine ? (
             <>
               <button className="secondary" onClick={() => setConfirm(true)}>
-                {confirm ? "Tap again to cancel SOS" : "Cancel SOS"}
+                {confirm ? tr("Tap again to cancel SOS") : tr("Cancel SOS")}
               </button>
               {confirm && (
                 <button
                   className="danger"
                   onClick={() => void change("cancelled")}
                 >
-                  Confirm cancellation
+                  {tr("Confirm cancellation")}
                 </button>
               )}
             </>
@@ -805,25 +806,25 @@ function SosDetail({ me, data, reload }: PageProps) {
                 className="primary"
                 onClick={() => void change("acknowledged")}
               >
-                Acknowledge
+                {tr("Acknowledge")}
               </button>
               <button
                 className="secondary"
                 onClick={() => void change("help_arranged")}
               >
-                Help arranged
+                {tr("Help arranged")}
               </button>
               <button
                 className="secondary"
                 onClick={() => void change("in_progress")}
               >
-                In progress
+                {tr("In progress")}
               </button>
               <button
                 className="secondary"
                 onClick={() => void change("resolved")}
               >
-                Resolved
+                {tr("Resolved")}
               </button>
             </>
           )}
@@ -855,25 +856,25 @@ function AlertsPage({ me, data, language }: PageProps) {
         <div>
           <button
             className="round outline"
-            aria-label="Search alerts"
+            aria-label={tr("Search alerts")}
             onClick={() => document.getElementById("alert-search")?.focus()}
           >
             <Search />
           </button>
           <Link
             className="round outline"
-            aria-label="Notifications"
+            aria-label={tr("Notifications")}
             to="/notifications"
           >
             <Bell />
           </Link>
         </div>
       </div>
-      <Heading first="Community" second={t(language, "alerts")} />
+      <Heading first={tr("Community")} second={t(language, "alerts")} />
       <input
         id="alert-search"
         className="search-field"
-        placeholder="Search alerts"
+        placeholder={tr("Search alerts")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -905,14 +906,14 @@ function AlertsPage({ me, data, language }: PageProps) {
             <div>
               <small>{since(alert.created_at)}</small>
               <small>
-                {alert.status === "pending" ? "Under review" : alert.status}
+                {alert.status === "pending" ? tr("Under review") : alert.status}
               </small>
             </div>
           </Link>
         ))}
         {!alerts.length && (
           <Empty
-            title="No alerts yet"
+            title={tr("No alerts yet")}
             detail="Share a concern to keep your community informed."
           />
         )}
@@ -920,7 +921,7 @@ function AlertsPage({ me, data, language }: PageProps) {
       <Link
         className="floating-add round white"
         to="/alerts/new"
-        aria-label="Create alert"
+        aria-label={tr("Create alert")}
       >
         <Plus size={28} />
       </Link>
@@ -942,7 +943,7 @@ function NewAlert({ me, reload }: PageProps) {
   const submit = async () => {
     if (busy) return;
     if (!title.trim() || !description.trim()) {
-      setError("Add a title and details.");
+      setError(tr("Add a title and details."));
       return;
     }
     setBusy(true);
@@ -969,13 +970,15 @@ function NewAlert({ me, reload }: PageProps) {
     <div className="page new-alert">
       <div className="subheader">
         <Back />
-        <span>Step {step} of 3</span>
+        <span>
+          {tr("Step")} {step} {tr("of 3")}
+        </span>
       </div>
       {step === 1 ? (
         <>
-          <Heading first="Choose a" second="Category" />
+          <Heading first={tr("Choose a")} second={tr("Category")} />
           <p className="muted">
-            Pick the closest match. The dot shows the usual severity.
+            {tr("Pick the closest match. The dot shows the usual severity.")}
           </p>
           <div className="category-grid">
             {categories.map((item) => (
@@ -991,42 +994,43 @@ function NewAlert({ me, reload }: PageProps) {
             ))}
           </div>
           <p className="muted">
-            AI suggests a severity and shows approved safety steps after you
-            describe the incident.
+            {tr(
+              "AI suggests a severity and shows approved safety steps after you describe the incident.",
+            )}
           </p>
           <button
             className="primary bottom-action"
             disabled={!category}
             onClick={() => setStep(2)}
           >
-            Continue
+            {tr("Continue")}
           </button>
         </>
       ) : step === 2 ? (
         <>
-          <Heading first="Describe the" second="Incident" />
+          <Heading first={tr("Describe the")} second={tr("Incident")} />
           <div className="stack">
             <label>
-              Title
+              {tr("Title")}
               <input
                 value={title}
                 maxLength={120}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="What happened?"
+                placeholder={tr("What happened?")}
               />
             </label>
             <label>
-              Details
+              {tr("Details")}
               <textarea
                 value={description}
                 maxLength={2000}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Add details that would help neighbors"
+                placeholder={tr("Add details that would help neighbors")}
                 rows={6}
               />
             </label>
             <label>
-              Photo (optional)
+              {tr("Photo (optional)")}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -1037,7 +1041,7 @@ function NewAlert({ me, reload }: PageProps) {
               <p className="muted">
                 {photo.name}{" "}
                 <button className="text-button" onClick={() => setPhoto(null)}>
-                  Remove photo
+                  {tr("Remove photo")}
                 </button>
               </p>
             )}
@@ -1046,13 +1050,13 @@ function NewAlert({ me, reload }: PageProps) {
               disabled={!title.trim() || !description.trim()}
               onClick={() => setStep(3)}
             >
-              Review alert
+              {tr("Review alert")}
             </button>
           </div>
         </>
       ) : (
         <>
-          <Heading first="Review your" second="Alert" />
+          <Heading first={tr("Review your")} second={tr("Alert")} />
           <div className="alert-card first">
             <span className={`severity ${severity.toLowerCase()}`}>
               {severity}
@@ -1061,32 +1065,38 @@ function NewAlert({ me, reload }: PageProps) {
             <p>{description}</p>
           </div>
           <div className="suggestion">
-            <b>AI-suggested</b>
+            <b>{tr("AI-suggested")}</b>
             <p>
               {category === "Fire"
-                ? "Move away from the area and call emergency services if needed."
-                : "Share only details you can confirm. Keep a safe distance."}
+                ? tr(
+                    "Move away from the area and call emergency services if needed.",
+                  )
+                : tr(
+                    "Share only details you can confirm. Keep a safe distance.",
+                  )}
             </p>
             <div>
               <button className="secondary" onClick={() => setSuggested(true)}>
-                Use suggestion
+                {tr("Use suggestion")}
               </button>
               <button
                 className="text-button"
                 onClick={() => setSuggested(false)}
               >
-                Keep mine
+                {tr("Keep mine")}
               </button>
             </div>
           </div>
           <p className="muted">
             {severity === "Critical"
-              ? "Critical alerts publish immediately."
-              : "This alert will go to admin review."}
+              ? tr("Critical alerts publish immediately.")
+              : tr("This alert will go to admin review.")}
           </p>
           {suggested && (
             <p className="muted">
-              Suggestion selected. Approved safety guidance is shown above.
+              {tr(
+                "Suggestion selected. Approved safety guidance is shown above.",
+              )}
             </p>
           )}
           {error && <p className="error">{error}</p>}
@@ -1095,7 +1105,7 @@ function NewAlert({ me, reload }: PageProps) {
             disabled={busy}
             onClick={() => void submit()}
           >
-            {busy ? "Publishing…" : "Publish alert"}
+            {busy ? tr("Publishing…") : tr("Publish alert")}
           </button>
         </>
       )}
@@ -1110,7 +1120,10 @@ function AlertDetail({ me, data, reload }: PageProps) {
     return (
       <div className="page">
         <Back />
-        <Empty title="Alert not found" detail="It may have been removed." />
+        <Empty
+          title={tr("Alert not found")}
+          detail="It may have been removed."
+        />
       </div>
     );
   return (
@@ -1120,9 +1133,10 @@ function AlertDetail({ me, data, reload }: PageProps) {
       <span className={`severity ${alert.severity.toLowerCase()}`}>
         {alert.severity}
       </span>
-      <Heading first={alert.category} second="Alert" />
+      <Heading first={alert.category} second={tr("Alert")} />
       <h2>{alert.title}</h2>
       <p>{alert.description}</p>
+      <ReportAction me={me} targetType="alert" targetId={alert.id} />
       {alert.image_path && (
         <Photo path={alert.image_path} kind="alert" alt="Alert photo" />
       )}
@@ -1130,10 +1144,11 @@ function AlertDetail({ me, data, reload }: PageProps) {
         {since(alert.created_at)} · {alert.status}
       </p>
       <div className="suggestion">
-        <b>AI-suggested safety guidance</b>
+        <b>{tr("AI-suggested safety guidance")}</b>
         <p>
-          Keep a safe distance, check official guidance, and call 112 if there
-          is immediate danger.
+          {tr(
+            "Keep a safe distance, check official guidance, and call 112 if there is immediate danger.",
+          )}
         </p>
       </div>
       {isAdmin(me) && alert.status === "pending" && (
@@ -1144,7 +1159,7 @@ function AlertDetail({ me, data, reload }: PageProps) {
             await reload();
           }}
         >
-          Approve alert
+          {tr("Approve alert")}
         </button>
       )}
     </div>
@@ -1174,15 +1189,19 @@ function ChatsPage({ me, data }: PageProps) {
   return (
     <div className="page chats-page">
       <div className="topline">
-        <span>Phone numbers stay hidden</span>
-        <Link className="round white" to="/directory" aria-label="Start chat">
+        <span>{tr("Phone numbers stay hidden")}</span>
+        <Link
+          className="round white"
+          to="/directory"
+          aria-label={tr("Start chat")}
+        >
           <Plus />
         </Link>
       </div>
-      <Heading first="Private" second="Chats" />
+      <Heading first={tr("Private")} second={tr("Chats")} />
       <input
         className="search-field"
-        placeholder="Search chats"
+        placeholder={tr("Search chats")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -1215,7 +1234,7 @@ function ChatsPage({ me, data }: PageProps) {
                 <span>
                   <b>{profile.name}</b>
                   <small>
-                    {profile.street} · House {profile.house}
+                    {profile.street} {tr("· House")} {profile.house}
                   </small>
                   <em>{messages[0].body}</em>
                 </span>
@@ -1234,7 +1253,7 @@ function ChatsPage({ me, data }: PageProps) {
         </div>
       ) : (
         <Empty
-          title="No chats yet"
+          title={tr("No chats yet")}
           detail="Open Directory to start a private conversation."
         />
       )}
@@ -1251,6 +1270,9 @@ function ChatPage({ me, data, reload }: PageProps) {
   const photoInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const chat = id ? chatId(me.id, id) : "";
+  const blocked = data.blocks.some(
+    (b) => b.blocker_id === me.id && b.blocked_id === id,
+  );
   const messages = data.messages
     .filter((m) => m.chat_id === chat)
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -1265,12 +1287,15 @@ function ChatPage({ me, data, reload }: PageProps) {
     return (
       <div className="page">
         <Back />
-        <Empty title="Member not found" detail="This person may have left." />
+        <Empty
+          title={tr("Member not found")}
+          detail="This person may have left."
+        />
       </div>
     );
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (!body.trim() || sending) return;
+    if (!body.trim() || sending || blocked) return;
     setSending(true);
     setSendError("");
     try {
@@ -1292,7 +1317,7 @@ function ChatPage({ me, data, reload }: PageProps) {
     }
   };
   const sendPhoto = async (file?: File) => {
-    if (!file || sending) return;
+    if (!file || sending || blocked) return;
     setSending(true);
     setSendError("");
     try {
@@ -1336,20 +1361,34 @@ function ChatPage({ me, data, reload }: PageProps) {
         <div>
           <b>{other.name}</b>
           <small>
-            {other.street} · House {other.house}
+            {other.street} {tr("· House")} {other.house}
           </small>
         </div>
         <button
           className="round white"
-          aria-label="Call"
+          aria-label={tr("Call")}
+          disabled={blocked}
           onClick={() => navigate(`/call/${other.id}`)}
         >
           <Phone size={21} />
         </button>
       </header>
       <main className="message-scroll">
+        <ConversationControls
+          me={me}
+          other={other}
+          data={data}
+          reload={reload}
+        />
+        {blocked && (
+          <p role="status" className="muted">
+            {tr(
+              "You blocked this member. Unblock them in Privacy and safety to resume this conversation.",
+            )}
+          </p>
+        )}
         <p className="chat-privacy">
-          Today · Your number is hidden in this chat
+          {tr("Today · Your number is hidden in this chat")}
         </p>
         {messages.map((message) => (
           <div
@@ -1365,7 +1404,7 @@ function ChatPage({ me, data, reload }: PageProps) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  📍 View shared location
+                  {tr("📍 View shared location")}
                 </a>
               ) : (
                 message.body
@@ -1376,7 +1415,9 @@ function ChatPage({ me, data, reload }: PageProps) {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
-              {message.sender_id === me.id && message.read_at ? " · Read" : ""}
+              {message.sender_id === me.id && message.read_at
+                ? tr("· Read")
+                : ""}
             </small>
           </div>
         ))}
@@ -1391,32 +1432,38 @@ function ChatPage({ me, data, reload }: PageProps) {
         <input
           ref={photoInput}
           type="file"
-          aria-label="Attach photo"
+          aria-label={tr("Attach photo")}
           accept="image/jpeg,image/png,image/webp"
           hidden
           onChange={(e) => void sendPhoto(e.target.files?.[0])}
         />
         <button
           type="button"
-          aria-label="Send photo"
-          disabled={sending}
+          aria-label={tr("Send photo")}
+          disabled={sending || blocked}
           onClick={() => photoInput.current?.click()}
         >
           <ImagePlus size={20} />
         </button>
-        <button type="button" aria-label="Share location" onClick={share}>
+        <button
+          type="button"
+          aria-label={tr("Share location")}
+          onClick={share}
+          disabled={blocked}
+        >
           <Plus />
         </button>
         <input
-          aria-label="Message"
-          placeholder="Message"
+          aria-label={tr("Message")}
+          disabled={blocked}
+          placeholder={tr("Message")}
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
         <button
           className="round white"
-          aria-label="Send message"
-          disabled={sending}
+          aria-label={tr("Send message")}
+          disabled={sending || blocked}
         >
           <Send size={20} />
         </button>
@@ -1457,6 +1504,14 @@ function CallPage({ me, data }: PageProps) {
   const [speaker, setSpeaker] = useState(true);
   const [seconds, setSeconds] = useState(0);
   const finished = useRef(false);
+  const callerId = offer?.from || me.id;
+  const calleeId = offer?.to || otherId || "";
+  const record = (value: string) =>
+    service
+      .recordCall(callId.current, callerId, calleeId, value, me.id)
+      .catch(() => {});
+  const callStatus = useRef(status);
+  callStatus.current = status;
   useEffect(() => {
     if (status !== "Connected") return;
     const timer = window.setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -1465,6 +1520,27 @@ function CallPage({ me, data }: PageProps) {
   useEffect(() => {
     if (!otherId || !other) return;
     let disposed = false;
+    const blocked = data.blocks.some(
+      (b) => b.blocker_id === me.id && b.blocked_id === otherId,
+    );
+    if (blocked) {
+      setStatus("Unblock this member before calling.");
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      if (finished.current || callStatus.current === "Connected") return;
+      setStatus("No answer");
+      void record("missed");
+      finished.current = true;
+      peer.current?.close();
+      localStream.current?.getTracks().forEach((track) => track.stop());
+      void signaler.send({
+        id: callId.current,
+        from: me.id,
+        to: otherId,
+        type: "end",
+      });
+    }, 45000);
     const flushCandidates = async () => {
       const pc = peer.current;
       if (!pc?.remoteDescription) return;
@@ -1479,6 +1555,7 @@ function CallPage({ me, data }: PageProps) {
     };
     const start = async () => {
       try {
+        if (!offer) await record("ringing");
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: true,
         });
@@ -1518,8 +1595,14 @@ function CallPage({ me, data }: PageProps) {
             });
         };
         pc.onconnectionstatechange = () => {
-          if (pc.connectionState === "connected") setStatus("Connected");
-          if (pc.connectionState === "failed") setStatus("Could not connect");
+          if (pc.connectionState === "connected") {
+            setStatus("Connected");
+            void record("connected");
+          }
+          if (pc.connectionState === "failed") {
+            setStatus("Could not connect");
+            void record("failed");
+          }
         };
         if (offer?.sdp) {
           await pc.setRemoteDescription(offer.sdp);
@@ -1548,6 +1631,9 @@ function CallPage({ me, data }: PageProps) {
         }
         await flushCandidates();
       } catch (e) {
+        void record("failed");
+        peer.current?.close();
+        localStream.current?.getTracks().forEach((track) => track.stop());
         setStatus(e instanceof Error ? e.message : "Microphone unavailable");
       }
     };
@@ -1564,8 +1650,25 @@ function CallPage({ me, data }: PageProps) {
           void peer.current.addIceCandidate(signal.candidate).catch(() => {});
         else queuedCandidates.current.push(signal.candidate);
       }
-      if (signal.type === "end" || signal.type === "reject") {
-        setStatus(signal.type === "end" ? "Call ended" : "Call declined");
+      if (
+        signal.type === "end" ||
+        signal.type === "reject" ||
+        signal.type === "busy"
+      ) {
+        void record(
+          signal.type === "end"
+            ? "ended"
+            : signal.type === "busy"
+              ? "busy"
+              : "declined",
+        );
+        setStatus(
+          signal.type === "end"
+            ? "Call ended"
+            : signal.type === "busy"
+              ? "Member is busy"
+              : "Call declined",
+        );
         peer.current?.close();
         localStream.current?.getTracks().forEach((t) => t.stop());
         finished.current = true;
@@ -1573,9 +1676,11 @@ function CallPage({ me, data }: PageProps) {
     });
     return () => {
       disposed = true;
+      clearTimeout(timeout);
       unsubscribe();
       peer.current?.close();
       localStream.current?.getTracks().forEach((t) => t.stop());
+      if (!finished.current) void record("ended");
       if (!finished.current)
         void signaler.send({
           id: callId.current,
@@ -1589,11 +1694,12 @@ function CallPage({ me, data }: PageProps) {
     return (
       <div className="page">
         <Back />
-        <Empty title="Member not found" detail="The call cannot start." />
+        <Empty title={tr("Member not found")} detail="The call cannot start." />
       </div>
     );
   const end = () => {
     finished.current = true;
+    void record("ended");
     void signaler.send({
       id: callId.current,
       from: me.id,
@@ -1621,7 +1727,8 @@ function CallPage({ me, data }: PageProps) {
       <div className="subheader">
         <Back />
         <span>
-          Internet call · {status === "Connected" ? "Good connection" : status}
+          {tr("Internet call ·")}
+          {status === "Connected" ? tr("Good connection") : status}
         </span>
       </div>
       <div className="call-identity">
@@ -1630,7 +1737,7 @@ function CallPage({ me, data }: PageProps) {
         </div>
         <h1>{other.name}</h1>
         <p>
-          {other.street} · House {other.house}
+          {other.street} {tr("· House")} {other.house}
         </p>
         <h2>
           {status}
@@ -1640,19 +1747,23 @@ function CallPage({ me, data }: PageProps) {
       </div>
       <div className="call-controls">
         <button onClick={toggleMute}>
-          <span>{muted ? <MicOff /> : <Mic />}</span>Mute
+          <span>{muted ? <MicOff /> : <Mic />}</span>
+          {tr("Mute")}
         </button>
         <button onClick={() => void toggleSpeaker()}>
-          <span>{speaker ? <Volume2 /> : <VolumeX />}</span>Speaker
+          <span>{speaker ? <Volume2 /> : <VolumeX />}</span>
+          {tr("Speaker")}
         </button>
         <button onClick={end}>
           <span className="end">
             <Phone />
           </span>
-          End
+          {tr("End")}
         </button>
       </div>
-      <p className="call-footer">Calls need internet and are not recorded.</p>
+      <p className="call-footer">
+        {tr("Calls need internet and are not recorded.")}
+      </p>
       <audio ref={remoteAudio} autoPlay playsInline />
     </div>
   );
@@ -1671,15 +1782,19 @@ function DirectoryPage({ me, data, language }: PageProps) {
   return (
     <div className="page">
       <div className="topline">
-        <span>Community members</span>
-        <Link className="round outline" to="/settings" aria-label="Settings">
+        <span>{tr("Community members")}</span>
+        <Link
+          className="round outline"
+          to="/settings"
+          aria-label={tr("Settings")}
+        >
           <SettingsIcon />
         </Link>
       </div>
-      <Heading first="Member" second={t(language, "directory")} />
+      <Heading first={tr("Member")} second={t(language, "directory")} />
       <input
         className="search-field"
-        placeholder="Search members"
+        placeholder={tr("Search members")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -1691,7 +1806,7 @@ function DirectoryPage({ me, data, language }: PageProps) {
               <div>
                 <b>{p.name}</b>
                 <small>
-                  {p.street} · House {p.house}
+                  {p.street} {tr("· House")} {p.house}
                 </small>
                 <small>{p.role}</small>
               </div>
@@ -1707,7 +1822,7 @@ function DirectoryPage({ me, data, language }: PageProps) {
         </div>
       ) : (
         <Empty
-          title="No other members yet"
+          title={tr("No other members yet")}
           detail="People will appear here after they register."
         />
       )}
@@ -1721,7 +1836,7 @@ function NotificationsPage({ me, data, reload }: PageProps) {
     <div className="page">
       <Back />
       <div className="spacer" />
-      <Heading first="Your" second="Notifications" />
+      <Heading first={tr("Your")} second={tr("Notifications")} />
       {notices.length ? (
         notices.map((n) => (
           <button
@@ -1738,7 +1853,7 @@ function NotificationsPage({ me, data, reload }: PageProps) {
           </button>
         ))
       ) : (
-        <Empty title="All clear" detail="Updates will appear here." />
+        <Empty title={tr("All clear")} detail="Updates will appear here." />
       )}
     </div>
   );
@@ -1760,29 +1875,41 @@ function HelpPage({ me, data, reload }: PageProps) {
   return (
     <div className="page">
       <div className="topline">
-        <span>Neighbors helping neighbors</span>
+        <span>{tr("Neighbors helping neighbors")}</span>
         <button
           className="round white"
-          aria-label="New help request"
+          aria-label={tr("New help request")}
           onClick={() => setAdding(true)}
         >
           <Plus />
         </button>
       </div>
-      <Heading first="Help" second="Requests" />
+      <Heading first={tr("Help")} second={tr("Requests")} />
       {adding && (
         <form className="stack" onSubmit={(e) => void submit(e)}>
-          <input
-            placeholder="What do you need?"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <textarea
-            placeholder="Details"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
-          <button className="primary">Share request</button>
+          <label>
+            {tr("What do you need?")}
+            <input
+              placeholder={tr("What do you need?")}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              minLength={2}
+              maxLength={120}
+            />
+          </label>
+          <label>
+            {tr("Helpful details")}
+            <textarea
+              placeholder={tr("Details")}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              required
+              minLength={2}
+              maxLength={2000}
+            />
+          </label>
+          <button className="primary">{tr("Share request")}</button>
         </form>
       )}
       {data.help.length ? (
@@ -1802,14 +1929,14 @@ function HelpPage({ me, data, reload }: PageProps) {
                   await reload();
                 }}
               >
-                Mark closed
+                {tr("Mark closed")}
               </button>
             )}
           </div>
         ))
       ) : (
         <Empty
-          title="No help requests"
+          title={tr("No help requests")}
           detail="Ask your community for help when you need it."
         />
       )}
@@ -1827,24 +1954,34 @@ function SafetyPage({ me, data }: PageProps) {
   );
   return (
     <div className="page">
-      <div className="eyebrow">Stay prepared</div>
-      <Heading first="Community" second="Safety" />
+      <div className="eyebrow">{tr("Stay prepared")}</div>
+      <Heading first={tr("Community")} second={tr("Safety")} />
       <Link className="feature-link red" to="/sos">
         <Shield />
-        Emergency SOS
+        {tr("Emergency SOS")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/alerts">
         <AlertTriangle />
-        Community alerts
+        {tr("Community alerts")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/help">
         <Users />
-        Help requests
+        {tr("Help requests")}
         <ChevronRight />
       </Link>
-      <h2 className="section-title">Active SOS</h2>
+      <Link className="feature-link" to="/escort">
+        <Users />
+        {tr("Walk together · Escort requests")}
+        <ChevronRight />
+      </Link>
+      <Link className="feature-link" to="/child-safety">
+        <Shield />
+        {tr("Restricted child-safety reports")}
+        <ChevronRight />
+      </Link>
+      <h2 className="section-title">{tr("Active SOS")}</h2>
       {active.length ? (
         active.map((s) => (
           <Link className="simple-card" key={s.id} to={`/sos/${s.id}`}>
@@ -1857,7 +1994,7 @@ function SafetyPage({ me, data }: PageProps) {
           </Link>
         ))
       ) : (
-        <p className="muted">No active requests.</p>
+        <p className="muted">{tr("No active requests.")}</p>
       )}
     </div>
   );
@@ -1865,26 +2002,31 @@ function SafetyPage({ me, data }: PageProps) {
 function CommunityPage() {
   return (
     <div className="page">
-      <div className="eyebrow">Stay connected</div>
-      <Heading first="Your" second="Community" />
+      <div className="eyebrow">{tr("Stay connected")}</div>
+      <Heading first={tr("Your")} second={tr("Community")} />
       <Link className="feature-link" to="/announcements">
         <Bell />
-        Announcements
+        {tr("Announcements")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/chats">
         <MessageCircle />
-        Private chats
+        {tr("Private chats")}
+        <ChevronRight />
+      </Link>
+      <Link className="feature-link" to="/call-history">
+        <Phone />
+        {tr("Call history")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/directory">
         <Users />
-        Member directory
+        {tr("Member directory")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/help">
         <Shield />
-        Help requests
+        {tr("Help requests")}
         <ChevronRight />
       </Link>
     </div>
@@ -1893,21 +2035,21 @@ function CommunityPage() {
 function ExplorePage() {
   return (
     <div className="page">
-      <div className="eyebrow">Around you</div>
-      <Heading first="Explore your" second="Neighborhood" />
+      <div className="eyebrow">{tr("Around you")}</div>
+      <Heading first={tr("Explore your")} second={tr("Neighborhood")} />
       <Link className="feature-link" to="/alerts">
         <AlertTriangle />
-        Alerts
+        {tr("Alerts")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/hazards">
         <MapPin />
-        Hazard map
+        {tr("Hazard map")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/lost-found">
         <Search />
-        Lost and found
+        {tr("Lost and found")}
         <ChevronRight />
       </Link>
     </div>
@@ -1916,21 +2058,62 @@ function ExplorePage() {
 function UtilitiesPage() {
   return (
     <div className="page">
-      <div className="eyebrow">Useful services</div>
-      <Heading first="Daily" second="Utilities" />
+      <div className="eyebrow">{tr("Useful services")}</div>
+      <Heading first={tr("Daily")} second={tr("Utilities")} />
       <Link className="feature-link" to="/water">
         <Droplet />
-        Water supply
+        {tr("Water supply")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/cctv">
         <Shield />
-        CCTV registry
+        {tr("CCTV registry")}
         <ChevronRight />
       </Link>
       <Link className="feature-link" to="/directory">
         <BookOpen />
-        Directory
+        {tr("Directory")}
+        <ChevronRight />
+      </Link>
+    </div>
+  );
+}
+function MorePage() {
+  return (
+    <div className="page">
+      <div className="eyebrow">{tr("Find what you need")}</div>
+      <Heading first={tr("More")} second={tr("Services")} />
+      <h2 className="section-title">{tr("People and updates")}</h2>
+      <Link className="feature-link" to="/directory">
+        <BookOpen />
+        {tr("Directory")}
+        <ChevronRight />
+      </Link>
+      <Link className="feature-link" to="/announcements">
+        <Bell />
+        {tr("Announcements")}
+        <ChevronRight />
+      </Link>
+      <Link className="feature-link" to="/help">
+        <Users />
+        {tr("Help requests")}
+        <ChevronRight />
+      </Link>
+      <h2 className="section-title">{tr("Around the neighborhood")}</h2>
+      <Link className="feature-link" to="/explore">
+        <MapPin />
+        {tr("Hazards and lost items")}
+        <ChevronRight />
+      </Link>
+      <Link className="feature-link" to="/utilities">
+        <Droplet />
+        {tr("Water and cameras")}
+        <ChevronRight />
+      </Link>
+      <h2 className="section-title">{tr("Your account")}</h2>
+      <Link className="feature-link" to="/settings">
+        <SettingsIcon />
+        {tr("Settings and accessibility")}
         <ChevronRight />
       </Link>
     </div>
@@ -1962,72 +2145,75 @@ function SettingsPage({
     <div className="page">
       <div className="subheader">
         <Back />
-        <span>Preferences</span>
+        <span>{tr("Preferences")}</span>
       </div>
-      <Heading first="Your" second="Settings" />
+      <Heading first={tr("Your")} second={tr("Settings")} />
       <div className="settings-card">
         <Avatar name={me.name} />
         <div>
           <b>{me.name}</b>
           <small>
-            {me.street} · House {me.house}
+            {me.street} {tr("· House")} {me.house}
           </small>
           <small>{me.role}</small>
         </div>
       </div>
       <label className="setting-row">
-        Language
+        {tr("Language")}
         <select
           value={language}
           onChange={(e) => setLanguage(e.target.value as Language)}
         >
-          <option value="en">English</option>
+          <option value="en">{tr("English")}</option>
           <option value="kn">ಕನ್ನಡ</option>
           <option value="hi">हिन्दी</option>
         </select>
       </label>
       <label className="setting-row">
-        Theme
+        {tr("Theme")}
         <select value={theme} onChange={(e) => setTheme(e.target.value)}>
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
+          <option value="dark">{tr("Dark")}</option>
+          <option value="light">{tr("Light")}</option>
         </select>
       </label>
       <label className="setting-row">
-        Text size
+        {tr("Text size")}
         <select value={textSize} onChange={(e) => setTextSize(e.target.value)}>
-          <option value="1">Standard</option>
-          <option value="1.25">Large</option>
-          <option value="1.5">Extra large</option>
+          <option value="1">{tr("Standard")}</option>
+          <option value="1.25">{tr("Large")}</option>
+          <option value="1.5">{tr("Extra large")}</option>
         </select>
       </label>
-      <label className="setting-row">
-        Auto-fill demo code
-        <input
-          type="checkbox"
-          checked={autoFill}
-          onChange={(e) => setAutoFill(e.target.checked)}
-        />
-      </label>
-      <p className="muted">
-        Demo sign-in is not secure. Use real SMS authentication before public
-        use.
-      </p>
+      {!cloudConfigured && (
+        <>
+          <label className="setting-row">
+            {tr("Auto-fill demo code")}
+            <input
+              type="checkbox"
+              checked={autoFill}
+              onChange={(e) => setAutoFill(e.target.checked)}
+            />
+          </label>
+          <p className="muted">
+            {tr("Local demo sign-in does not verify identity.")}
+          </p>
+        </>
+      )}
       {isAdmin(me) && (
         <Link className="feature-link" to="/admin">
-          Community administration
+          {tr("Community administration")}
           <ChevronRight />
         </Link>
       )}
       {isAdmin(me) && (
         <Link className="feature-link" to="/members">
           <Users />
-          Manage members
+          {tr("Manage members")}
           <ChevronRight />
         </Link>
       )}
       <button className="secondary" onClick={signOut}>
-        Sign out / switch account
+        {tr("Sign out / switch account")}
       </button>
     </div>
   );
@@ -2038,7 +2224,7 @@ function MembersPage({ me, data, reload }: PageProps) {
       <div className="page">
         <Back />
         <Empty
-          title="Admin only"
+          title={tr("Admin only")}
           detail="Ask your community admin for access."
         />
       </div>
@@ -2047,8 +2233,10 @@ function MembersPage({ me, data, reload }: PageProps) {
     <div className="page">
       <Back />
       <div className="spacer" />
-      <Heading first="Manage" second="Members" />
-      <p className="muted">{data.profiles.length} registered members</p>
+      <Heading first={tr("Manage")} second={tr("Members")} />
+      <p className="muted">
+        {data.profiles.length} {tr("registered members")}
+      </p>
       {data.profiles.map((p) => (
         <div className="member-admin" key={p.id}>
           <div className="member-row">
@@ -2056,7 +2244,7 @@ function MembersPage({ me, data, reload }: PageProps) {
             <div>
               <b>{p.name}</b>
               <small>
-                {p.street} · House {p.house}
+                {p.street} {tr("· House")} {p.house}
               </small>
             </div>
           </div>
@@ -2075,12 +2263,12 @@ function MembersPage({ me, data, reload }: PageProps) {
               await reload();
             }}
           >
-            <option value="none">Member</option>
-            <option value="street_admin">Street admin</option>
-            <option value="community_admin">Community admin</option>
+            <option value="none">{tr("Member")}</option>
+            <option value="street_admin">{tr("Street admin")}</option>
+            <option value="community_admin">{tr("Community admin")}</option>
           </select>
           <label>
-            Approved{" "}
+            {tr("Approved")}{" "}
             <input
               type="checkbox"
               checked={p.approved}
@@ -2108,7 +2296,7 @@ function QrPage() {
   return (
     <div className="page qr-page">
       <Back />
-      <Heading first="Open on" second="Your phone" />
+      <Heading first={tr("Open on")} second={tr("Your phone")} />
       <QRCodeSVG
         value={publicUrl}
         size={240}
@@ -2124,30 +2312,50 @@ const tabs = [
   { path: "/", label: "home", icon: HomeIcon },
   { path: "/safety", label: "safety", icon: Shield },
   { path: "/community", label: "community", icon: Users },
-  { path: "/explore", label: "explore", icon: MapPin },
-  { path: "/utilities", label: "utilities", icon: Droplet },
-  { path: "/directory", label: "directory", icon: BookOpen },
+  { path: "/more", label: "more", icon: Menu },
 ] as const;
 function Navigation({ language }: { language: Language }) {
   const loc = useLocation();
   return (
-    <nav className="tabbar" aria-label="Main navigation">
+    <nav className="tabbar" aria-label={tr("Main navigation")}>
       {tabs.map((tab) => {
         const active =
           loc.pathname === tab.path ||
           (tab.path === "/safety" &&
             ["/sos", "/alerts"].some((p) => loc.pathname.startsWith(p))) ||
-          (tab.path === "/community" && loc.pathname.startsWith("/chat"));
+          (tab.path === "/community" &&
+            ["/chat", "/help", "/announcements"].some((p) =>
+              loc.pathname.startsWith(p),
+            ));
+        const underMore =
+          tab.path === "/more" &&
+          [
+            "/more",
+            "/explore",
+            "/utilities",
+            "/directory",
+            "/water",
+            "/hazards",
+            "/lost-found",
+            "/drainage",
+            "/cctv",
+            "/footage-requests",
+            "/settings",
+            "/members",
+            "/admin",
+            "/audit",
+            "/qr",
+          ].some((p) => loc.pathname === p);
         const Icon = tab.icon;
         return (
           <Link
             key={tab.path}
             to={tab.path}
-            className={active ? "active" : ""}
+            className={active || underMore ? "active" : ""}
             aria-label={t(language, tab.label)}
           >
             <Icon size={21} strokeWidth={1.8} />
-            {active && <span>{t(language, tab.label)}</span>}
+            <span>{t(language, tab.label)}</span>
           </Link>
         );
       })}
@@ -2157,8 +2365,11 @@ function Navigation({ language }: { language: Language }) {
 
 export default function App() {
   const [id, setId] = useState(
-    sessionStorage.getItem("safety-watch-user") || "",
+    cloudConfigured ? "" : sessionStorage.getItem("safety-watch-user") || "",
   );
+  const [authLoading, setAuthLoading] = useState(cloudConfigured);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [me, setMe] = useState<Profile | null>(null);
   const [data, setData] = useState<Snapshot>(empty);
   const [language, setLanguageState] = useState<Language>(
@@ -2176,9 +2387,29 @@ export default function App() {
   const [offline, setOffline] = useState(!navigator.onLine);
   const [error, setError] = useState("");
   const [incomingCall, setIncomingCall] = useState<CallSignal | null>(null);
+  const incomingRef = useRef<CallSignal | null>(null);
+  incomingRef.current = incomingCall;
   const [dismissedAlarm, setDismissedAlarm] = useState("");
   const navigate = useNavigate();
   const route = useLocation();
+  useEffect(() => {
+    if (!supabase) return;
+    // Supabase restores and verifies the PKCE session before emitting INITIAL_SESSION.
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setId(session?.user.id || "");
+        setAuthLoading(false);
+        if (!session) {
+          setMe(null);
+          setData(empty);
+        }
+      },
+    );
+    return () => listener.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
   const reload = useCallback(async () => {
     try {
       const next = await service.snapshot();
@@ -2193,12 +2424,27 @@ export default function App() {
   }, [id]);
   useEffect(() => {
     if (!id) return;
+    let active = true;
+    setProfileLoading(true);
+    setProfileError("");
     void service
       .profile(id)
-      .then(setMe)
-      .catch(() => setMe(null));
+      .then((profile) => {
+        if (active) setMe(profile);
+      })
+      .catch((e) => {
+        if (active)
+          setProfileError(errorMessage(e, "Could not load your profile."));
+      })
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
     void reload();
-    return service.subscribe(() => void reload());
+    const unsubscribe = service.subscribe(() => void reload());
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [id, reload]);
   useEffect(() => {
     const online = () => setOffline(!navigator.onLine);
@@ -2217,15 +2463,41 @@ export default function App() {
   }, [theme, textSize]);
   useEffect(() => {
     if (!id) return;
-    return signaler.subscribe((signal) => {
-      if (signal.to === id && signal.type === "offer") setIncomingCall(signal);
+    return signaler.connect(id);
+  }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    const unsubscribe = signaler.subscribe((signal) => {
+      if (signal.to === id && signal.type === "offer") {
+        if (
+          data.blocks.some(
+            (b) => b.blocker_id === id && b.blocked_id === signal.from,
+          ) ||
+          route.pathname.startsWith("/call/") ||
+          incomingRef.current
+        ) {
+          void signaler.send({
+            id: signal.id,
+            from: id,
+            to: signal.from,
+            type:
+              route.pathname.startsWith("/call/") || incomingRef.current
+                ? "busy"
+                : "reject",
+          });
+          return;
+        }
+        setIncomingCall(signal);
+      }
       if (
         signal.to === id &&
-        (signal.type === "end" || signal.type === "reject")
+        (signal.type === "end" || signal.type === "reject") &&
+        incomingRef.current?.id === signal.id
       )
         setIncomingCall(null);
     });
-  }, [id]);
+    return unsubscribe;
+  }, [id, data.blocks, route.pathname]);
   const setLanguage = (v: Language) => {
     setLanguageState(v);
     localStorage.setItem("safety-watch-language", v);
@@ -2236,10 +2508,18 @@ export default function App() {
     localStorage.setItem("safety-watch-autofill", v ? "on" : "off");
   };
   const signOut = () => {
+    if (supabase)
+      void supabase.auth
+        .signOut({ scope: "local" })
+        .catch((e) => setError(errorMessage(e, "Could not sign out.")));
     sessionStorage.removeItem("safety-watch-user");
     sessionStorage.removeItem("safety-watch-phone");
     setId("");
     setMe(null);
+    setData(empty);
+    setIncomingCall(null);
+    setError("");
+    setProfileError("");
     navigate("/");
   };
   const onReady = (nextId: string, profile: Profile | null) => {
@@ -2289,14 +2569,34 @@ export default function App() {
     }
   }, [activeAlarm?.id]);
   const pageProps = me ? { me, data, reload, language } : null;
+  useEffect(() => {
+    if (!me?.approved) return;
+    const check = () => {
+      for (const request of data.sos)
+        if (
+          request.status === "active" &&
+          (request.sender_id === me.id ||
+            isAdmin(me) ||
+            me.role === "Emergency volunteer")
+        )
+          void service.escalateSos(request.id, me.id).catch(() => {});
+    };
+    check();
+    const timer = window.setInterval(check, 10000);
+    return () => clearInterval(timer);
+  }, [me?.id, me?.approved, data.sos]);
   return (
-    <div className="desktop">
+    <div className={`desktop ${me?.approved ? "workspace" : ""}`}>
+      {me?.approved && <WorkspaceSidebar me={me} signOut={signOut} />}
       <div className="phone-frame">
+        {cloudConfigured && me?.approved && (
+          <OfflineSos key={me.id} me={me} reload={reload} />
+        )}
         {offline && (
           <div className="offline-banner">
             {cloudConfigured
-              ? "Offline · cloud actions need a connection"
-              : "Offline · local demo is available"}
+              ? tr("Offline · cloud actions need a connection")
+              : tr("Offline · local demo is available")}
           </div>
         )}
         {error && (
@@ -2304,13 +2604,43 @@ export default function App() {
             {error}
           </div>
         )}
-        {!id ? (
-          <SignIn
-            onReady={onReady}
-            language={language}
-            setLanguage={setLanguage}
-            autoFill={autoFill}
-          />
+        {authLoading || profileLoading ? (
+          <div className="auth-page" role="status">
+            <Shield size={32} />
+            <h1>{tr("Opening your community…")}</h1>
+          </div>
+        ) : !id ? (
+          cloudConfigured ? (
+            <CloudSignIn language={language} setLanguage={setLanguage} />
+          ) : (
+            <SignIn
+              onReady={onReady}
+              language={language}
+              setLanguage={setLanguage}
+              autoFill={autoFill}
+            />
+          )
+        ) : profileError ? (
+          <div className="auth-page">
+            <h1>{tr("Community unavailable")}</h1>
+            <p className="muted">
+              {tr(
+                "Your sign-in succeeded, but the community could not be loaded. Please try again or contact your community organizer.",
+              )}
+            </p>
+            <p className="error" role="alert">
+              {profileError}
+            </p>
+            <button
+              className="primary"
+              onClick={() => window.location.reload()}
+            >
+              {tr("Try again")}
+            </button>
+            <button className="secondary" onClick={signOut}>
+              {tr("Sign out")}
+            </button>
+          </div>
         ) : !me ? (
           <Registration
             id={id}
@@ -2324,10 +2654,10 @@ export default function App() {
           />
         ) : !me.approved ? (
           <div className="page">
-            <Heading first="Membership" second="Pending" />
-            <p>An admin will review your registration.</p>
+            <Heading first={tr("Membership")} second={tr("Pending")} />
+            <p>{tr("An admin will review your registration.")}</p>
             <button className="secondary" onClick={signOut}>
-              Sign out
+              {tr("Sign out")}
             </button>
           </div>
         ) : (
@@ -2379,6 +2709,20 @@ export default function App() {
                   element={<SafetyPage {...pageProps!} />}
                 />
                 <Route path="/community" element={<CommunityPage />} />
+                <Route
+                  path="/call-history"
+                  element={<CallHistory {...pageProps!} />}
+                />
+                <Route path="/escort" element={<CarePage {...pageProps!} />} />
+                <Route
+                  path="/child-safety"
+                  element={<CarePage {...pageProps!} restricted />}
+                />
+                <Route path="/more" element={<MorePage />} />
+                <Route
+                  path="/moderation"
+                  element={<ModerationPage {...pageProps!} />}
+                />
                 <Route path="/explore" element={<ExplorePage />} />
                 <Route path="/utilities" element={<UtilitiesPage />} />
                 <Route
@@ -2490,9 +2834,9 @@ export default function App() {
                   path="*"
                   element={
                     <div className="page">
-                      <Heading first="Page" second="Not found" />
+                      <Heading first={tr("Page")} second={tr("Not found")} />
                       <Link className="primary" to="/">
-                        Return home
+                        {tr("Return home")}
                       </Link>
                     </div>
                   }
@@ -2507,24 +2851,26 @@ export default function App() {
               <div
                 className="alarm-overlay"
                 role="alertdialog"
-                aria-label="Emergency SOS"
+                aria-label={tr("Emergency SOS")}
               >
-                <div className="alarm-symbol">SOS</div>
+                <div className="alarm-symbol">{tr("SOS")}</div>
                 <h2>
                   {displayName(
                     data.profiles.find((p) => p.id === activeAlarm.sender_id),
                   )}{" "}
-                  needs help
+                  {tr("needs help")}
                 </h2>
-                <p>{activeAlarm.street} · Live emergency request</p>
+                <p>
+                  {activeAlarm.street} {tr("· Live emergency request")}
+                </p>
                 <Link className="primary" to={`/sos/${activeAlarm.id}`}>
-                  View and respond
+                  {tr("View and respond")}
                 </Link>
                 <button
                   className="text-button"
                   onClick={() => setDismissedAlarm(activeAlarm.id)}
                 >
-                  Dismiss alarm
+                  {tr("Dismiss alarm")}
                 </button>
               </div>
             )}
@@ -2532,7 +2878,7 @@ export default function App() {
               <div
                 className="incoming-call"
                 role="alertdialog"
-                aria-label="Incoming audio call"
+                aria-label={tr("Incoming audio call")}
               >
                 <Avatar
                   name={displayName(
@@ -2544,9 +2890,9 @@ export default function App() {
                   {displayName(
                     data.profiles.find((p) => p.id === incomingCall.from),
                   )}{" "}
-                  is calling
+                  {tr("is calling")}
                 </h2>
-                <p>Internet audio call</p>
+                <p>{tr("Internet audio call")}</p>
                 <div>
                   <button
                     className="primary"
@@ -2557,7 +2903,7 @@ export default function App() {
                       setIncomingCall(null);
                     }}
                   >
-                    Accept
+                    {tr("Accept")}
                   </button>
                   <button
                     className="danger"
@@ -2571,7 +2917,7 @@ export default function App() {
                       setIncomingCall(null);
                     }}
                   >
-                    Reject
+                    {tr("Reject")}
                   </button>
                 </div>
               </div>
@@ -2582,9 +2928,10 @@ export default function App() {
       {me && (
         <aside className="demo-panel">
           <div className="demo-panel-title">
-            <Star /> Safety Watch
+            <Star />
+            {tr("Safety Watch")}
           </div>
-          <h2>Open on your phone</h2>
+          <h2>{tr("Open on your phone")}</h2>
           <QRCodeSVG
             value={publicUrl}
             bgColor="#ffffff"
@@ -2593,13 +2940,15 @@ export default function App() {
           />
           <p>{publicUrl}</p>
           <button className="secondary" onClick={signOut}>
-            Sign out / switch account
+            {tr("Sign out / switch account")}
           </button>
-          <p className="muted">Open another account in a private window.</p>
+          <p className="muted">
+            {tr("Open another account in a private window.")}
+          </p>
           <div className="mode-badge">
             {cloudConfigured
-              ? "Cloud mode"
-              : "Local demo · not shared across devices"}
+              ? tr("Cloud mode")
+              : tr("Local demo · not shared across devices")}
           </div>
         </aside>
       )}

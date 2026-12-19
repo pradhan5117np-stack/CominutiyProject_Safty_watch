@@ -41,6 +41,13 @@ async function register(page, phone, name, role) {
 }
 try {
   await register(a, phoneA, nameA, "Resident");
+  await a.getByRole("link", { name: "Find a neighbor" }).waitFor();
+  if (
+    !(await a
+      .locator(".tabbar")
+      .evaluate((bar) => bar.scrollWidth <= bar.clientWidth))
+  )
+    throw new Error("Main navigation overflows the phone viewport.");
   await a.screenshot({ path: "docs/screenshots/home.png" });
   await a.goto("http://127.0.0.1:5173/#/settings", {
     waitUntil: "domcontentloaded",
@@ -48,7 +55,8 @@ try {
   await a.getByRole("link", { name: /Manage members/ }).waitFor();
   console.log("first member admin: passed");
   await register(b, phoneB, nameB, "Emergency volunteer");
-  await a.getByRole("link", { name: "Directory" }).click();
+  await a.getByRole("link", { name: "More", exact: true }).click();
+  await a.getByRole("link", { name: "Directory", exact: true }).click();
   await a.getByText(nameB).waitFor({ timeout: 10000 });
   console.log("directory live: passed");
   await a.goto("http://127.0.0.1:5173/#/help", {
@@ -126,6 +134,36 @@ try {
   await b.goto("http://127.0.0.1:5173/#/footage-requests");
   await b.getByText("approved", { exact: true }).waitFor();
   console.log("camera request owner approval: passed");
+  await a.getByLabel("Upload approved footage").setInputFiles({
+    name: "gate.webm",
+    mimeType: "video/webm",
+    buffer: Buffer.from("test video access"),
+  });
+  await a.getByRole("button", { name: "Open approved footage" }).waitFor();
+  await b.reload();
+  await b.getByRole("button", { name: "Open approved footage" }).click();
+  await b.locator('video[aria-label="Approved camera footage"]').waitFor();
+  console.log("approved footage shared privately: passed");
+  await a.goto("http://127.0.0.1:5173/#/escort");
+  await a.getByRole("button", { name: "New Walk together request" }).click();
+  await a
+    .getByLabel("Public meeting point and time")
+    .fill("Public gate at noon");
+  await a.getByLabel("Details").fill("Walk to the bus stop together.");
+  await a.getByRole("button", { name: "Share escort request" }).click();
+  await b.goto("http://127.0.0.1:5173/#/escort");
+  await b.getByRole("button", { name: "Offer to accompany" }).click();
+  await a.getByRole("button", { name: "Complete walk" }).click();
+  await a.getByRole("button", { name: "All", exact: true }).click();
+  await a.getByText("completed", { exact: false }).waitFor();
+  await b.goto("http://127.0.0.1:5173/#/child-safety");
+  await b.getByRole("button", { name: "New Child safety request" }).click();
+  await b.getByLabel("Brief concern").fill("Crossing concern");
+  await b.getByLabel("Details").fill("Cars speed near the public crossing.");
+  await b.getByRole("button", { name: "Send restricted report" }).click();
+  await a.goto("http://127.0.0.1:5173/#/child-safety");
+  await a.getByRole("heading", { name: "Crossing concern" }).waitFor();
+  console.log("escort and restricted child report: passed");
   await a.goto("http://127.0.0.1:5173/#/alerts/new", {
     waitUntil: "domcontentloaded",
   });
@@ -192,6 +230,44 @@ try {
     .getByRole("img", { name: "Shared photo", exact: true })
     .evaluate((image) => image.decode());
   console.log("chat photo live: passed");
+  await a.getByText("Privacy and safety", { exact: true }).click();
+  await a.getByRole("button", { name: "Block member", exact: true }).click();
+  await a
+    .getByRole("button", { name: "Unblock member", exact: true })
+    .waitFor();
+  if (
+    !(await a
+      .getByRole("textbox", { name: "Message", exact: true })
+      .isDisabled())
+  )
+    throw new Error("Blocking did not disable the composer.");
+  await b
+    .getByRole("textbox", { name: "Message", exact: true })
+    .fill("Blocked test message");
+  await b.getByRole("button", { name: "Send message", exact: true }).click();
+  await b
+    .getByText("Messages are unavailable for this conversation.", {
+      exact: true,
+    })
+    .waitFor();
+  await a.getByRole("button", { name: "Unblock member", exact: true }).click();
+  await a.getByRole("button", { name: "Report member", exact: true }).click();
+  await a
+    .getByLabel("Reason for report")
+    .fill("Review unwanted messages in this test conversation.");
+  await a.getByRole("button", { name: "Send report", exact: true }).click();
+  await a.getByText("Report sent to community administrators.").waitFor();
+  const chatRoute = a.url();
+  await a.goto("http://127.0.0.1:5173/#/moderation");
+  await a.getByRole("button", { name: "Mark reviewed", exact: true }).click();
+  await a.getByRole("button", { name: "Reviewed", exact: true }).click();
+  await a
+    .getByText("Review unwanted messages in this test conversation.", {
+      exact: true,
+    })
+    .waitFor();
+  await a.goto(chatRoute);
+  console.log("blocking and moderation review: passed");
   await a.screenshot({ path: "docs/screenshots/chat-thread.png" });
   await a.getByRole("button", { name: "Call" }).click();
   await b
@@ -204,6 +280,9 @@ try {
   console.log("call connected: passed");
   await a.screenshot({ path: "docs/screenshots/call.png" });
   await a.getByRole("button", { name: "End" }).click();
+  await a.goto("http://127.0.0.1:5173/#/call-history");
+  await a.getByRole("heading", { name: nameB }).waitFor();
+  console.log("call history: passed");
   await a.goto("http://127.0.0.1:5173/#/members", {
     waitUntil: "domcontentloaded",
   });
@@ -222,9 +301,26 @@ try {
   await a.getByLabel("Mobile number").fill(phoneA);
   await a.getByRole("button", { name: "Send code" }).first().click();
   await a.getByText(`Hi, ${nameA.split(" ")[0]}`).waitFor({ timeout: 20000 });
-  await a.getByRole("link", { name: "Directory" }).click();
+  await a.getByRole("link", { name: "More", exact: true }).click();
+  await a.getByRole("link", { name: "Directory", exact: true }).click();
   await a.getByText(nameB).waitFor();
   console.log("returning member login: passed");
+  await a.goto("http://127.0.0.1:5173/#/settings");
+  await a.getByLabel("Language").selectOption("hi");
+  await a.goto("http://127.0.0.1:5173/#/");
+  await a.getByText("समुदाय का अवलोकन").waitFor();
+  await a.goto("http://127.0.0.1:5173/#/settings");
+  await a.getByLabel("भाषा").selectOption("kn");
+  await a.goto("http://127.0.0.1:5173/#/");
+  await a.getByText("ಸಮುದಾಯದ ಅವಲೋಕನ").waitFor();
+  await a.goto("http://127.0.0.1:5173/#/settings");
+  await a.getByLabel("ಭಾಷೆ").selectOption("en");
+  console.log("Hindi and Kannada interface switch: passed");
+  await a.setViewportSize({ width: 1440, height: 900 });
+  await a.goto("http://127.0.0.1:5173/#/");
+  await a.locator(".workspace-sidebar").waitFor();
+  await a.screenshot({ path: "docs/screenshots/desktop-home.png" });
+  console.log("desktop workspace: passed");
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

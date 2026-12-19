@@ -153,3 +153,55 @@ test("camera requests require owner approval and receive an expiry", async () =>
     service.updateRecord("cctv_requests", request.id, "rejected", owner),
   ).rejects.toThrow();
 });
+
+test("blocking prevents messages in both directions and unblocking restores chat", async () => {
+  const service = new LocalService();
+  const first = await service.login("9000000001");
+  const second = await service.login("9000000002");
+  await service.register(first, "9000000001", details("First member"));
+  await service.register(second, "9000000002", details("Second member"));
+  const message = {
+    chat_id: [first, second].sort().join(":"),
+    sender_id: first,
+    recipient_id: second,
+    body: "Hello",
+    kind: "text" as const,
+  };
+  await service.setBlock(first, second, true);
+  await expect(service.sendMessage(message)).rejects.toThrow(/unavailable/);
+  await expect(
+    service.sendMessage({ ...message, sender_id: second, recipient_id: first }),
+  ).rejects.toThrow(/unavailable/);
+  expect((await service.snapshot()).messages).toHaveLength(0);
+  await service.setBlock(first, second, false);
+  await service.sendMessage(message);
+  expect((await service.snapshot()).messages).toHaveLength(1);
+  await expect(service.setBlock(first, first, true)).rejects.toThrow();
+});
+
+test("reports validate their target and only an approved admin can close them", async () => {
+  const service = new LocalService();
+  const admin = await service.login("9000000001");
+  const resident = await service.login("9000000002");
+  await service.register(admin, "9000000001", details("Admin member"));
+  await service.register(resident, "9000000002", details("Resident member"));
+  await expect(
+    service.reportContent(resident, "member", "missing", "Unwanted messages"),
+  ).rejects.toThrow(/no longer available/);
+  await expect(
+    service.reportContent(resident, "member", admin, " "),
+  ).rejects.toThrow();
+  await service.reportContent(resident, "member", admin, "Unwanted messages");
+  const report = (await service.snapshot()).reports[0];
+  await expect(
+    service.reviewReport(report.id, "dismissed", resident),
+  ).rejects.toThrow(/Admin/);
+  await service.reviewReport(report.id, "reviewed", admin);
+  expect((await service.snapshot()).reports[0].status).toBe("reviewed");
+  expect((await service.snapshot()).community.audit_logs[0].target_id).toBe(
+    report.id,
+  );
+  await expect(
+    service.reviewReport(report.id, "dismissed", admin),
+  ).rejects.toThrow();
+});

@@ -1,38 +1,58 @@
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
 
 export type CallSignal = {
   id: string;
   from: string;
   to: string;
-  type: "offer" | "answer" | "candidate" | "end" | "reject";
+  type: "offer" | "answer" | "candidate" | "end" | "reject" | "busy";
   sdp?: RTCSessionDescriptionInit;
   candidate?: RTCIceCandidateInit;
 };
 
+type SignalRow = {
+  call_id: string;
+  sender_id: string;
+  recipient_id: string;
+  kind: CallSignal["type"];
+  payload: Pick<CallSignal, "sdp" | "candidate">;
+};
 class Signaler {
   private local = new BroadcastChannel("safety-watch-calls");
   private listeners = new Set<(signal: CallSignal) => void>();
-  private cloud: ReturnType<ReturnType<typeof createClient>["channel"]> | null =
-    null;
-  private ready: Promise<void> = Promise.resolve();
   constructor() {
-    this.local.onmessage = (event) => this.dispatch(event.data as CallSignal);
-    const url = import.meta.env.VITE_SUPABASE_URL;
-    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-    if (url && key) {
-      const client = createClient(url, key);
-      this.cloud = client.channel("safety-watch-call-signals", {
-        config: { broadcast: { self: false } },
-      });
-      this.cloud.on("broadcast", { event: "signal" }, (message) =>
-        this.dispatch(message.payload as CallSignal),
-      );
-      this.ready = new Promise((resolve) => {
-        this.cloud!.subscribe((status) => {
-          if (status === "SUBSCRIBED") resolve();
-        });
-      });
-    }
+    this.local.onmessage = (event) => {
+      if (!supabase) this.dispatch(event.data as CallSignal);
+    };
+  }
+  connect(userId: string) {
+    if (!supabase) return () => {};
+    const client = supabase;
+    const channel = client
+      .channel(`call-inbox:${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "call_signals",
+          filter: `recipient_id=eq.${userId}`,
+        },
+        ({ new: value }) => {
+          const row = value as SignalRow;
+          this.dispatch({
+            id: row.call_id,
+            from: row.sender_id,
+            to: row.recipient_id,
+            type: row.kind,
+            sdp: row.payload.sdp,
+            candidate: row.payload.candidate,
+          });
+        },
+      )
+      .subscribe();
+    return () => {
+      void client.removeChannel(channel);
+    };
   }
   private dispatch(signal: CallSignal) {
     for (const listener of this.listeners) listener(signal);
@@ -44,15 +64,21 @@ class Signaler {
     };
   }
   async send(signal: CallSignal) {
-    this.local.postMessage(signal);
-    if (this.cloud) {
-      await this.ready;
-      await this.cloud.send({
-        type: "broadcast",
-        event: "signal",
-        payload: signal,
-      });
+    if (!supabase) {
+      this.local.postMessage(signal);
+      return;
     }
+    const { error } = await supabase.from("call_signals").insert({
+      call_id: signal.id,
+      sender_id: signal.from,
+      recipient_id: signal.to,
+      kind: signal.type,
+      payload: { sdp: signal.sdp, candidate: signal.candidate },
+    });
+    if (error && ["offer", "answer"].includes(signal.type))
+      throw new Error(
+        "The call could not be started. Check your connection and try again.",
+      );
   }
 }
 export const signaler = new Signaler();

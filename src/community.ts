@@ -7,6 +7,10 @@ export const communityTables = [
   "cctv_requests",
   "announcements",
   "audit_logs",
+  "escort_requests",
+  "child_reports",
+  "call_sessions",
+  "sos_escalations",
 ] as const;
 export type CommunityTable = (typeof communityTables)[number];
 export type CommunityRecord = {
@@ -31,6 +35,14 @@ export type CommunityRecord = {
   actor_id?: string;
   action?: string;
   target_id?: string;
+  assigned_id?: string | null;
+  footage_path?: string | null;
+  caller_id?: string;
+  callee_id?: string;
+  started_at?: string;
+  ended_at?: string | null;
+  sos_id?: string;
+  stage?: number;
 };
 export type CommunityInput = Omit<CommunityRecord, "id" | "created_at">;
 export type CommunityData = Record<CommunityTable, CommunityRecord[]>;
@@ -43,6 +55,10 @@ export const blankCommunity = (): CommunityData => ({
   cctv_requests: [],
   announcements: [],
   audit_logs: [],
+  escort_requests: [],
+  child_reports: [],
+  call_sessions: [],
+  sos_escalations: [],
 });
 
 export function validateRecord(

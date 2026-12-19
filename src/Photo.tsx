@@ -1,3 +1,4 @@
+import { tr } from "./localize";
 import { useEffect, useState } from "react";
 import { service } from "./data";
 
@@ -27,12 +28,12 @@ export function Photo({
     };
   }, [path, kind]);
   return failed ? (
-    <p className="muted">Photo unavailable. Try reloading.</p>
+    <p className="muted">{tr("Photo unavailable. Try reloading.")}</p>
   ) : url ? (
     <a href={url} target="_blank" rel="noreferrer">
       <img className="shared-photo" src={url} alt={alt} />
     </a>
   ) : (
-    <p className="muted">Loading photo…</p>
+    <p className="muted">{tr("Loading photo…")}</p>
   );
 }

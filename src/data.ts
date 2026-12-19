@@ -1,5 +1,8 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type SupabaseClient } from "@supabase/supabase-js";
+import { cloudConfigured, supabase } from "./supabase";
+export { cloudConfigured } from "./supabase";
 import { preparePhoto, blobDataUrl } from "./photos";
+import { validateFootage, saveLocalFootage, readLocalFootage } from "./footage";
 import {
   blankCommunity,
   communityTables,
@@ -90,6 +93,9 @@ export type HelpRequest = {
   created_at: string;
 };
 export type Snapshot = {
+  escalationSeconds: number;
+  blocks: MemberBlock[];
+  reports: ContentReport[];
   community: CommunityData;
   autoApprove: boolean;
   profiles: Profile[];
@@ -106,7 +112,49 @@ export type Registration = Pick<
   "name" | "street" | "house" | "language" | "role"
 >;
 
+export type MemberBlock = {
+  blocker_id: string;
+  blocked_id: string;
+  created_at: string;
+};
+export type ContentReport = {
+  id: string;
+  reporter_id: string;
+  target_type: "alert" | "member";
+  target_id: string;
+  reason: string;
+  status: "open" | "reviewed" | "dismissed";
+  created_at: string;
+};
+
 export interface DataService {
+  escalateSos(sosId: string, actorId: string): Promise<void>;
+  setEscalationSeconds(seconds: number, actorId: string): Promise<void>;
+  recordCall(
+    id: string,
+    callerId: string,
+    calleeId: string,
+    status: string,
+    actorId: string,
+  ): Promise<void>;
+  uploadFootage(file: File, requestId: string, actorId: string): Promise<void>;
+  footageUrl(requestId: string, viewerId: string): Promise<string>;
+  setBlock(
+    blockerId: string,
+    blockedId: string,
+    blocked: boolean,
+  ): Promise<void>;
+  reportContent(
+    reporterId: string,
+    targetType: "alert" | "member",
+    targetId: string,
+    reason: string,
+  ): Promise<void>;
+  reviewReport(
+    id: string,
+    status: "reviewed" | "dismissed",
+    actorId: string,
+  ): Promise<void>;
   uploadPhoto(
     file: File,
     ownerId: string,
@@ -133,7 +181,10 @@ export interface DataService {
   subscribe(onChange: () => void): () => void;
   addAlert(alert: Omit<Alert, "id" | "created_at">): Promise<void>;
   updateAlert(id: string, patch: Partial<Alert>): Promise<void>;
-  addSos(sos: Omit<Sos, "id" | "created_at" | "updated_at">): Promise<Sos>;
+  addSos(
+    sos: Omit<Sos, "id" | "created_at" | "updated_at">,
+    requestId?: string,
+  ): Promise<Sos>;
   updateSos(id: string, patch: Partial<Sos>): Promise<void>;
   respond(sosId: string, responderId: string, status: string): Promise<void>;
   updateLocation(
@@ -154,6 +205,9 @@ export interface DataService {
 }
 
 const blank = (): Snapshot => ({
+  escalationSeconds: 60,
+  blocks: [],
+  reports: [],
   community: blankCommunity(),
   autoApprove: true,
   profiles: [],
@@ -177,6 +231,246 @@ type LocalDb = Snapshot & { phones: Record<string, string> };
 const LOCAL_KEY = "safety-watch-db-v1";
 export class LocalService implements DataService {
   readonly mode = "local";
+  async setEscalationSeconds(seconds: number, actorId: string) {
+    const db = this.read();
+    const actor = db.profiles.find((p) => p.id === actorId);
+    if (
+      !actor?.approved ||
+      actor.admin_role !== "community_admin" ||
+      !Number.isInteger(seconds) ||
+      seconds < 30 ||
+      seconds > 600
+    )
+      throw new Error(
+        "Choose an interval between 30 and 600 seconds as community admin.",
+      );
+    db.escalationSeconds = seconds;
+    this.write(db);
+  }
+  async escalateSos(sosId: string, actorId: string) {
+    const db = this.read();
+    const request = db.sos.find((s) => s.id === sosId);
+    const actor = db.profiles.find((p) => p.id === actorId);
+    if (
+      !request ||
+      !actor?.approved ||
+      !(
+        isAdmin(actor) ||
+        actor.role === "Emergency volunteer" ||
+        actor.id === request.sender_id
+      )
+    )
+      return;
+    if (request.status !== "active") return;
+    const due = Math.min(
+      3,
+      Math.floor(
+        (Date.now() - Date.parse(request.created_at)) /
+          (db.escalationSeconds * 1000),
+      ),
+    );
+    let changed = false;
+    for (let stage = 1; stage <= due; stage++) {
+      if (
+        db.community.sos_escalations.some(
+          (r) => r.sos_id === sosId && r.stage === stage,
+        )
+      )
+        continue;
+      db.community.sos_escalations.push({
+        id: uid(),
+        sos_id: sosId,
+        stage,
+        created_at: now(),
+      });
+      const recipients = db.profiles.filter(
+        (p) =>
+          p.approved &&
+          (stage === 1
+            ? p.role === "Emergency volunteer"
+            : stage === 2
+              ? p.admin_role === "street_admin" && p.street === request.street
+              : p.admin_role === "community_admin"),
+      );
+      recipients.forEach((p) =>
+        db.notices.unshift({
+          id: uid(),
+          user_id: p.id,
+          title: "SOS needs a response",
+          body: `${request.street}: no response yet. Escalation ${stage}.`,
+          created_at: now(),
+          read_at: null,
+        }),
+      );
+      changed = true;
+    }
+    if (changed) this.write(db);
+  }
+  async recordCall(
+    id: string,
+    callerId: string,
+    calleeId: string,
+    status: string,
+    actorId: string,
+  ) {
+    if (
+      ![callerId, calleeId].includes(actorId) ||
+      callerId === calleeId ||
+      ![
+        "ringing",
+        "connected",
+        "ended",
+        "declined",
+        "busy",
+        "missed",
+        "failed",
+      ].includes(status)
+    )
+      throw new Error("Invalid call update.");
+    const db = this.read();
+    const existing = db.community.call_sessions.find((r) => r.id === id);
+    if (
+      existing &&
+      (existing.caller_id !== callerId || existing.callee_id !== calleeId)
+    )
+      throw new Error("Call participants do not match.");
+    if (existing?.ended_at) return;
+    if (
+      ![callerId, calleeId].every((memberId) =>
+        db.profiles.some((p) => p.id === memberId && p.approved),
+      )
+    )
+      throw new Error("Approved membership required.");
+    const record: CommunityRecord = existing || {
+      id,
+      caller_id: callerId,
+      callee_id: calleeId,
+      created_at: now(),
+      started_at: now(),
+    };
+    record.status = status;
+    if (!["ringing", "connected"].includes(status)) record.ended_at = now();
+    if (!existing) db.community.call_sessions.unshift(record);
+    this.write(db);
+  }
+  async uploadFootage(file: File, requestId: string, actorId: string) {
+    validateFootage(file);
+    const db = this.read();
+    const request = db.community.cctv_requests.find((r) => r.id === requestId);
+    const camera = db.community.cctv_cameras.find(
+      (c) => c.id === request?.camera_id,
+    );
+    if (
+      !request ||
+      camera?.owner_id !== actorId ||
+      request.status !== "approved" ||
+      Date.parse(request.expires_at || "") <= Date.now()
+    )
+      throw new Error(
+        "Only the camera owner can upload during an active approval.",
+      );
+    const path = `${actorId}/${requestId}/${uid()}`;
+    await saveLocalFootage(path, file);
+    request.footage_path = path;
+    db.community.audit_logs.unshift({
+      id: uid(),
+      actor_id: actorId,
+      action: "Shared approved footage",
+      target_id: requestId,
+      created_at: now(),
+    });
+    this.write(db);
+  }
+  async footageUrl(requestId: string, viewerId: string) {
+    const db = this.read();
+    const request = db.community.cctv_requests.find((r) => r.id === requestId);
+    const camera = db.community.cctv_cameras.find(
+      (c) => c.id === request?.camera_id,
+    );
+    if (
+      !request?.footage_path ||
+      request.status !== "approved" ||
+      !Number.isFinite(Date.parse(request.expires_at || "")) ||
+      Date.parse(request.expires_at!) <= Date.now() ||
+      ![request.requester_id, camera?.owner_id].includes(viewerId)
+    )
+      throw new Error("Footage is unavailable or its approval has expired.");
+    return URL.createObjectURL(await readLocalFootage(request.footage_path));
+  }
+  async setBlock(blockerId: string, blockedId: string, blocked: boolean) {
+    const db = this.read();
+    if (
+      blockerId === blockedId ||
+      !db.profiles.some((p) => p.id === blockerId && p.approved) ||
+      !db.profiles.some((p) => p.id === blockedId)
+    )
+      throw new Error("Member unavailable.");
+    db.blocks = db.blocks.filter(
+      (b) => !(b.blocker_id === blockerId && b.blocked_id === blockedId),
+    );
+    if (blocked)
+      db.blocks.push({
+        blocker_id: blockerId,
+        blocked_id: blockedId,
+        created_at: now(),
+      });
+    this.write(db);
+  }
+  async reportContent(
+    reporterId: string,
+    targetType: "alert" | "member",
+    targetId: string,
+    reason: string,
+  ) {
+    const db = this.read();
+    if (
+      !db.profiles.some((p) => p.id === reporterId && p.approved) ||
+      reason.trim().length < 5 ||
+      reason.length > 2000
+    )
+      throw new Error("Add a reason between 5 and 2,000 characters.");
+    const exists =
+      targetType === "alert"
+        ? db.alerts.some((a) => a.id === targetId)
+        : db.profiles.some((p) => p.id === targetId);
+    if (!exists) throw new Error("The reported item is no longer available.");
+    db.reports.unshift({
+      id: uid(),
+      reporter_id: reporterId,
+      target_type: targetType,
+      target_id: targetId,
+      reason: reason.trim(),
+      status: "open",
+      created_at: now(),
+    });
+    this.write(db);
+  }
+  async reviewReport(
+    id: string,
+    status: "reviewed" | "dismissed",
+    actorId: string,
+  ) {
+    const db = this.read();
+    const actor = db.profiles.find((p) => p.id === actorId);
+    if (!actor?.approved || !isAdmin(actor))
+      throw new Error("Admin access required.");
+    const report = db.reports.find((r) => r.id === id);
+    if (
+      !report ||
+      report.status !== "open" ||
+      !["reviewed", "dismissed"].includes(status)
+    )
+      throw new Error("Report unavailable.");
+    report.status = status;
+    db.community.audit_logs.unshift({
+      id: uid(),
+      actor_id: actorId,
+      action: `Content report ${status}`,
+      target_id: id,
+      created_at: now(),
+    });
+    this.write(db);
+  }
   async uploadPhoto(file: File, ownerId: string, recipientId?: string) {
     const blob = await preparePhoto(file);
     const path = `${ownerId}/${recipientId || "alerts"}/${uid()}.webp`;
@@ -198,10 +492,12 @@ export class LocalService implements DataService {
   private channel = new BroadcastChannel("safety-watch");
   private read(): LocalDb {
     try {
+      const stored = JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}");
       return {
         ...blank(),
         phones: {},
-        ...JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}"),
+        ...stored,
+        community: { ...blankCommunity(), ...stored.community },
       };
     } catch {
       return { ...blank(), phones: {} };
@@ -265,9 +561,24 @@ export class LocalService implements DataService {
     db.alerts = db.alerts.map((a) => (a.id === id ? { ...a, ...patch } : a));
     this.write(db);
   }
-  async addSos(sos: Omit<Sos, "id" | "created_at" | "updated_at">) {
+  async addSos(
+    sos: Omit<Sos, "id" | "created_at" | "updated_at">,
+    requestId?: string,
+  ) {
     const db = this.read();
-    const record = { ...sos, id: uid(), created_at: now(), updated_at: now() };
+    const existing = db.sos.find(
+      (s) =>
+        s.id === requestId ||
+        (s.sender_id === sos.sender_id &&
+          !["resolved", "cancelled"].includes(s.status)),
+    );
+    if (existing) return existing;
+    const record = {
+      ...sos,
+      id: requestId || uid(),
+      created_at: now(),
+      updated_at: now(),
+    };
     db.sos.unshift(record);
     this.write(db);
     return record;
@@ -311,6 +622,16 @@ export class LocalService implements DataService {
   }
   async sendMessage(message: Omit<Message, "id" | "created_at" | "read_at">) {
     const db = this.read();
+    if (
+      db.blocks.some(
+        (b) =>
+          (b.blocker_id === message.sender_id &&
+            b.blocked_id === message.recipient_id) ||
+          (b.blocked_id === message.sender_id &&
+            b.blocker_id === message.recipient_id),
+      )
+    )
+      throw new Error("Messages are unavailable for this conversation.");
     db.messages.push({
       ...message,
       id: uid(),
@@ -422,7 +743,15 @@ export class LocalService implements DataService {
       !db.community.cctv_cameras.some((c) => c.id === input.camera_id)
     )
       throw new Error("Camera not found.");
-    const record = { ...input, ...owner, id: uid(), created_at: now() };
+    const record = {
+      ...input,
+      ...owner,
+      id: uid(),
+      created_at: now(),
+      ...(["escort_requests", "child_reports"].includes(table)
+        ? { status: "open", assigned_id: null }
+        : {}),
+    };
     db.community[table].unshift(record);
     if (table === "drainage_reports")
       db.community.hazards.unshift({
@@ -466,6 +795,34 @@ export class LocalService implements DataService {
         status === "approved"
           ? new Date(Date.now() + 86400000).toISOString()
           : null;
+    } else if (table === "escort_requests") {
+      if (
+        status === "accepted" &&
+        record.status === "open" &&
+        record.author_id !== actorId
+      )
+        record.assigned_id = actorId;
+      else if (
+        status === "cancelled" &&
+        record.author_id === actorId &&
+        ["open", "accepted"].includes(record.status || "")
+      ) {
+        /* requester cancelled */
+      } else if (
+        status === "completed" &&
+        record.status === "accepted" &&
+        [record.author_id, record.assigned_id].includes(actorId)
+      ) {
+        /* participant completed */
+      } else throw new Error("This escort request cannot be updated.");
+    } else if (table === "child_reports") {
+      if (
+        !["open", "resolved"].includes(status) ||
+        (record.author_id !== actorId && actor.admin_role !== "community_admin")
+      )
+        throw new Error(
+          "This report is restricted to its author and community administrators.",
+        );
     } else if (
       !["hazards", "lost_found", "drainage_reports"].includes(table) ||
       !["open", "resolved"].includes(status) ||
@@ -500,14 +857,119 @@ export class LocalService implements DataService {
   }
 }
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const cloudConfigured = !!url && !!key;
 export class SupabaseService implements DataService {
   readonly mode = "cloud";
   private client: SupabaseClient;
   constructor() {
-    this.client = createClient(url, key);
+    if (!supabase) throw new Error("Supabase is not configured.");
+    this.client = supabase;
+  }
+  async escalateSos(sosId: string, _actorId: string) {
+    const { error } = await this.client.rpc("escalate_sos", {
+      request_id: sosId,
+    });
+    if (error) throw error;
+  }
+  async setEscalationSeconds(seconds: number, _actorId: string) {
+    if (!Number.isInteger(seconds) || seconds < 30 || seconds > 600)
+      throw new Error("Choose an interval between 30 and 600 seconds.");
+    const { error } = await this.client
+      .from("settings")
+      .upsert({ key: "sos_escalation_seconds", value: seconds });
+    if (error) throw error;
+  }
+  async recordCall(
+    id: string,
+    callerId: string,
+    calleeId: string,
+    status: string,
+    _actorId: string,
+  ) {
+    const { error } = await this.client.rpc("record_call", {
+      call_id: id,
+      caller: callerId,
+      callee: calleeId,
+      call_status: status,
+    });
+    if (error) throw error;
+  }
+  async uploadFootage(file: File, requestId: string, actorId: string) {
+    validateFootage(file);
+    const path = `${actorId}/${requestId}/${uid()}.${file.type === "video/mp4" ? "mp4" : "webm"}`;
+    const { error } = await this.client.storage
+      .from("camera-footage")
+      .upload(path, file, { contentType: file.type });
+    if (error) throw error;
+    const attached = await this.client.rpc("attach_footage", {
+      request_id: requestId,
+      file_path: path,
+    });
+    if (attached.error) {
+      await this.client.storage.from("camera-footage").remove([path]);
+      throw attached.error;
+    }
+  }
+  async footageUrl(requestId: string, _viewerId: string) {
+    const { data: request, error } = await this.client
+      .from("cctv_requests")
+      .select("footage_path,expires_at,status")
+      .eq("id", requestId)
+      .single();
+    if (error) throw error;
+    const seconds = Math.floor(
+      (Date.parse(request.expires_at) - Date.now()) / 1000,
+    );
+    if (
+      !request.footage_path ||
+      request.status !== "approved" ||
+      !Number.isFinite(seconds) ||
+      seconds < 1
+    )
+      throw new Error("Footage is unavailable or its approval has expired.");
+    const result = await this.client.storage
+      .from("camera-footage")
+      .createSignedUrl(request.footage_path, Math.min(seconds, 60));
+    if (result.error) throw result.error;
+    return result.data.signedUrl;
+  }
+  async setBlock(blockerId: string, blockedId: string, blocked: boolean) {
+    const result = blocked
+      ? await this.client
+          .from("member_blocks")
+          .upsert({ blocker_id: blockerId, blocked_id: blockedId })
+      : await this.client
+          .from("member_blocks")
+          .delete()
+          .eq("blocker_id", blockerId)
+          .eq("blocked_id", blockedId);
+    if (result.error) throw result.error;
+  }
+  async reportContent(
+    reporterId: string,
+    targetType: "alert" | "member",
+    targetId: string,
+    reason: string,
+  ) {
+    if (reason.trim().length < 5 || reason.length > 2000)
+      throw new Error("Add a reason between 5 and 2,000 characters.");
+    await this.insert("content_reports", {
+      reporter_id: reporterId,
+      target_type: targetType,
+      target_id: targetId,
+      reason: reason.trim(),
+    });
+  }
+  async reviewReport(
+    id: string,
+    status: "reviewed" | "dismissed",
+    _actorId: string,
+  ) {
+    void _actorId;
+    const { error } = await this.client.rpc("review_content_report", {
+      report_id: id,
+      decision: status,
+    });
+    if (error) throw error;
   }
   async uploadPhoto(file: File, ownerId: string, recipientId?: string) {
     const blob = await preparePhoto(file);
@@ -538,20 +1000,9 @@ export class SupabaseService implements DataService {
     const result = await this.client.from(table).update(data).eq("id", id);
     if (result.error) throw result.error;
   }
-  async login(phone: string) {
-    const email = `phone-${phone}@demo.safetywatch.invalid`;
-    const password = `DemoOnly-${phone}-SafetyWatch`;
-    const signedIn = await this.client.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (!signedIn.error) return signedIn.data.user.id;
-    const signedUp = await this.client.auth.signUp({ email, password });
-    if (signedUp.error || !signedUp.data.user || !signedUp.data.session)
-      throw new Error(
-        "Cloud demo sign-in failed. Turn off Confirm email in Supabase Authentication settings.",
-      );
-    return signedUp.data.user.id;
+  async login(_phone: string): Promise<string> {
+    void _phone;
+    throw new Error("Cloud accounts require the verified email sign-in flow.");
   }
   async profile(id: string) {
     const { data, error } = await this.client
@@ -595,16 +1046,25 @@ export class SupabaseService implements DataService {
       this.rows<HelpRequest>("help_requests"),
     ]);
     const community = blankCommunity();
+    const [blocks, reports] = await Promise.all([
+      this.rows<MemberBlock>("member_blocks"),
+      this.rows<ContentReport>("content_reports"),
+    ]);
     await Promise.all(
       communityTables.map(async (table) => {
         community[table] = await this.rows<CommunityRecord>(table);
       }),
     );
-    const settings = await this.rows<{ key: string; value: boolean }>(
+    const settings = await this.rows<{ key: string; value: boolean | number }>(
       "settings",
     );
     return {
+      escalationSeconds: Number(
+        settings.find((s) => s.key === "sos_escalation_seconds")?.value || 60,
+      ),
       community,
+      blocks,
+      reports,
       autoApprove:
         settings.find((s) => s.key === "auto_approve_new_members")?.value !==
         false,
@@ -633,12 +1093,23 @@ export class SupabaseService implements DataService {
   async updateAlert(id: string, patch: Partial<Alert>) {
     await this.update("alerts", id, patch);
   }
-  async addSos(sos: Omit<Sos, "id" | "created_at" | "updated_at">) {
+  async addSos(
+    sos: Omit<Sos, "id" | "created_at" | "updated_at">,
+    requestId?: string,
+  ) {
     const { data, error } = await this.client
       .from("sos_requests")
-      .insert(sos)
+      .insert({ ...sos, ...(requestId ? { id: requestId } : {}) })
       .select("*")
       .single();
+    if (error?.code === "23505" && requestId) {
+      const existing = await this.client
+        .from("sos_requests")
+        .select("*")
+        .eq("id", requestId)
+        .single();
+      if (!existing.error) return existing.data as Sos;
+    }
     if (error) throw error;
     return data as Sos;
   }
@@ -730,6 +1201,13 @@ export class SupabaseService implements DataService {
     void _actorId;
     if (table === "cctv_requests") {
       const { error } = await this.client.rpc("review_footage_request", {
+        request_id: id,
+        decision: status,
+      });
+      if (error) throw error;
+    } else if (table === "escort_requests" || table === "child_reports") {
+      const { error } = await this.client.rpc("update_care_request", {
+        record_table: table,
         request_id: id,
         decision: status,
       });

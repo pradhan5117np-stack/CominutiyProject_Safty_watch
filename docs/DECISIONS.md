@@ -14,3 +14,9 @@
 - 2026-12-17: Restrict official water schedules to admins and camera-request decisions to camera owners; audit community changes.
 - 2026-12-17: Re-encode and resize uploaded photos before storing them; use private Supabase buckets with participant read policies.
 - 2026-12-17: Keep cloud deployment blocked on account access rather than fabricate credentials or claim cross-device behavior from local-tab tests.
+- 2026-12-18: Use four always-labeled navigation tabs and a grouped More page to make common routes easier to find on narrow phones.
+- 2026-12-18: Record required cloud, SMS and footage decisions in INPUTS.md before claiming the release is complete.
+- 2026-12-19: Use verified Supabase email links/codes for cloud identity; retain in-app demo codes only for local browser testing. The owner selected email sign-in.
+- 2026-12-19: Keep the public deployment in local mode while the Supabase project lacks tables. Applying the schema or adding GitHub build variables before hosted verification would break resident flows.
+- 2026-12-19: Use private call-signalling records, restricted child reports and time-limited Storage policies. Test access with actual PostgreSQL policy evaluation using PGlite fixtures.
+- 2026-12-19: Queue a cloud SOS for at most two minutes with a stable request ID and explicit unconfirmed state; never silently retry a stale emergency.
