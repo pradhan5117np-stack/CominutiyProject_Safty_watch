@@ -1,5 +1,5 @@
 # Hosted release gate
 
-The owner supplied the Supabase project URL and public key and selected verified email sign-in. The remaining account step is to connect the Supabase project to this chat or run [`supabase/setup.sql`](../supabase/setup.sql) in its SQL Editor. The publishable key cannot run migrations. Keep email confirmation enabled and configure the Pages URL under Auth redirect settings as described in [`SETUP_ONCE.md`](SETUP_ONCE.md).
+The owner applied [`supabase/setup.sql`](../supabase/setup.sql) successfully. GitHub Pages is deployed with the Supabase URL and public publishable key. Supabase accepted the first administrator's email sign-in request. The owner must verify that email, then complete the first profile registration on the live site. The first registered member becomes community administrator.
 
-After the schema exists, test with separate verified email accounts on different browsers or devices. Confirm SOS and location, chat and calls, private reports and footage, email redirects, reconnect behavior and installability. Then set the two public GitHub Actions build variables and redeploy. Track evidence in [`STATUS.md`](STATUS.md).
+After the first account is verified, test with a second verified email account on another browser or device. Confirm SOS and location, chat and calls, private reports and footage, reconnect behavior and installability. Track evidence in [`STATUS.md`](STATUS.md).
