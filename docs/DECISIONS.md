@@ -16,7 +16,11 @@
 - 2026-12-17: Keep cloud deployment blocked on account access rather than fabricate credentials or claim cross-device behavior from local-tab tests.
 - 2026-12-18: Use four always-labeled navigation tabs and a grouped More page to make common routes easier to find on narrow phones.
 - 2026-12-18: Record required cloud, SMS and footage decisions in INPUTS.md before claiming the release is complete.
-- 2026-12-19: Start with verified Supabase email links/codes for cloud identity; switch the cloud sign-in UI to Google OAuth after email delivery did not work. Retain in-app demo codes only for local browser testing.
+- 2026-12-19: Cloud email sign-in was attempted and switched to Google OAuth when delivery failed. This authentication decision was superseded by the anonymous live-demo flow recorded below.
 - 2026-12-19: Keep the public deployment in local mode while the Supabase project lacks tables. Applying the schema or adding GitHub build variables before hosted verification would break resident flows.
 - 2026-12-19: Use private call-signalling records, restricted child reports and time-limited Storage policies. Test access with actual PostgreSQL policy evaluation using PGlite fixtures.
 - 2026-12-19: Queue a cloud SOS for at most two minutes with a stable request ID and explicit unconfirmed state; never silently retry a stale emergency.
+- 2026-12-20: For the four-presenter demo, replace cloud Google/email sign-in with per-browser Supabase anonymous sessions. Collect unverified phone numbers into owner-only private contacts; keep profile registration behind existing RLS and server RPC checks.
+- 2026-12-20: Use a one-time SHA-256 setup code hash in a private schema for the first community administrator. Other registrations default to pending approval. Keep reset operations server-side and community-admin-only.
+- 2026-12-20: Never embed TURN provider credentials in the public Pages bundle. Issue short-lived HMAC TURN credentials from an authenticated Supabase Edge Function; mark cross-network calls unverified until the provider and separate-network tests pass.
+- 2026-12-20: Hide AI categories and web push until shared registration, safety actions, chat, and calls pass live device tests. Keep the `?demo=1` path browser-local and state that clearly.
