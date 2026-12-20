@@ -35,6 +35,10 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/safety-preview.log 2>&1 &
+          sleep 5
+          npm run test:pwa
       - uses: actions/configure-pages@v5
         with:
           enablement: true

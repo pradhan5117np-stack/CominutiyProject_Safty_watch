@@ -69,7 +69,7 @@
   line-height: 1.6;
   margin-bottom: 30px;
 }
-.cloud-auth .google-signin {
+.cloud-auth .auth-continue {
   width: 100%;
   min-height: 54px;
   display: flex;
@@ -88,20 +88,20 @@
     transform 160ms ease,
     border-color 160ms ease;
 }
-.cloud-auth .google-signin:hover:not(:disabled) {
+.cloud-auth .auth-continue:hover:not(:disabled) {
   border-color: #aab2be;
   box-shadow: 0 5px 16px #172d4b16;
   transform: translateY(-1px);
 }
-.cloud-auth .google-signin:focus-visible {
+.cloud-auth .auth-continue:focus-visible {
   outline: 3px solid #4285f466;
   outline-offset: 3px;
 }
-.cloud-auth .google-signin:disabled {
+.cloud-auth .auth-continue:disabled {
   cursor: wait;
   opacity: 0.72;
 }
-.cloud-auth .google-signin svg {
+.cloud-auth .auth-continue svg {
   flex: none;
   width: 20px;
   height: 20px;

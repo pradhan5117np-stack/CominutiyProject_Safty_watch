@@ -1,6 +1,34 @@
 // Interface copy only. User-authored names, messages and reports are never translated.
 export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
   hi: {
+    "Safety guidance": "सुरक्षा मार्गदर्शन",
+    "Choose the closest category. A safety volunteer can review the details you share.":
+      "सबसे उपयुक्त श्रेणी चुनें। साझा की गई जानकारी की समीक्षा सुरक्षा स्वयंसेवक कर सकता है।",
+    "Private call relay unavailable; trying a direct connection.":
+      "निजी कॉल रिले उपलब्ध नहीं है; सीधे कनेक्शन की कोशिश हो रही है।",
+    "Clear demo activity": "डेमो गतिविधि साफ़ करें",
+    "Deletes alerts, SOS, chats and community posts. Member accounts stay registered.":
+      "अलर्ट, SOS, चैट और सामुदायिक पोस्ट हटेंगे। सदस्य खाते बने रहेंगे।",
+    "Type CLEAR to confirm": "पुष्टि के लिए CLEAR लिखें",
+    "Demo activity cleared.": "डेमो गतिविधि साफ़ हो गई।",
+    "Could not clear demo activity.": "डेमो गतिविधि साफ़ नहीं हो सकी।",
+    "Join live demo": "लाइव डेमो में शामिल हों",
+    "Could not join the live demo. Try again.":
+      "लाइव डेमो में शामिल नहीं हो सके। फिर कोशिश करें।",
+    "Join the shared live demo. An administrator reviews new members before they can see community information.":
+      "साझा लाइव डेमो में शामिल हों। समुदाय की जानकारी देखने से पहले प्रशासक नए सदस्यों की समीक्षा करता है।",
+    "Your phone number is unverified and stays private. Keep this browser to retain your demo sign-in.":
+      "आपका फ़ोन नंबर सत्यापित नहीं है और निजी रहता है। डेमो में साइन-इन बनाए रखने के लिए यही ब्राउज़र इस्तेमाल करें।",
+    "Phone number (unverified)": "फ़ोन नंबर (सत्यापित नहीं)",
+    "Your phone number": "आपका फ़ोन नंबर",
+    "This number is not verified and is visible only to you.":
+      "यह नंबर सत्यापित नहीं है और केवल आपको दिखाई देता है।",
+    "Admin setup code (first admin only)":
+      "एडमिन सेटअप कोड (केवल पहले एडमिन के लिए)",
+    "Leave blank unless you are the first admin":
+      "यदि आप पहले एडमिन नहीं हैं तो खाली छोड़ें",
+    "Enter a 10 to 15 digit unverified phone number.":
+      "10 से 15 अंकों का फ़ोन नंबर दर्ज करें। यह सत्यापित नहीं होगा।",
     "Local demo sign-in does not verify identity.":
       "स्थानीय डेमो साइन-इन पहचान की पुष्टि नहीं करता।",
     ". Open the link in this browser to continue.":
@@ -9,10 +37,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "2 · Street administrators": "2 · गली के प्रशासक",
     "3 · Community administrators": "3 · समुदाय के प्रशासक",
     "A safer neighborhood.": "एक सुरक्षित पड़ोस।",
-    "AI suggests a severity and shows approved safety steps after you describe the incident.":
-      "घटना बताने के बाद AI गंभीरता और स्वीकृत सुरक्षा कदम सुझाता है।",
-    "AI-suggested": "AI का सुझाव",
-    "AI-suggested safety guidance": "AI द्वारा सुझाया सुरक्षा मार्गदर्शन",
     Accept: "स्वीकार करें",
     Acknowledge: "प्राप्ति स्वीकार करें",
     Active: "सक्रिय",
@@ -95,7 +119,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Confirm cancellation": "रद्द करने की पुष्टि करें",
     Connected: "जुड़ गया",
     "Connected by you.": "आपके साथ जुड़ा हुआ।",
-    "Continue with Google": "Google से जारी रखें",
     Contact: "संपर्क करें",
     "Contact camera owner": "कैमरा मालिक से संपर्क करें",
     "Contact companion": "साथी से संपर्क करें",
@@ -361,8 +384,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Short, clear title": "छोटा, स्पष्ट शीर्षक",
     "Sign in securely with your email. Connect with neighbors, share updates and look out for each other.":
       "अपने ईमेल से सुरक्षित साइन-इन करें। पड़ोसियों से जुड़ें, सूचनाएँ साझा करें और एक-दूसरे का ध्यान रखें।",
-    "Sign in securely with Google. Connect with neighbors, share updates and look out for each other.":
-      "Google से सुरक्षित साइन-इन करें। पड़ोसियों से जुड़ें, सूचनाएँ साझा करें और एक-दूसरे का ध्यान रखें।",
     "Sign in with your mobile number. Other residents never see it.":
       "अपने मोबाइल नंबर से साइन-इन करें। अन्य निवासियों को यह नहीं दिखता।",
     "Sign out": "साइन आउट करें",
@@ -498,6 +519,34 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "📍 View shared location": "📍 साझा स्थान देखें",
   },
   kn: {
+    "Safety guidance": "ಸುರಕ್ಷತಾ ಮಾರ್ಗದರ್ಶನ",
+    "Choose the closest category. A safety volunteer can review the details you share.":
+      "ಹತ್ತಿರದ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ. ನೀವು ಹಂಚುವ ವಿವರಗಳನ್ನು ಸುರಕ್ಷತಾ ಸ್ವಯಂಸೇವಕರು ಪರಿಶೀಲಿಸಬಹುದು.",
+    "Private call relay unavailable; trying a direct connection.":
+      "ಖಾಸಗಿ ಕರೆ ರಿಲೇ ಲಭ್ಯವಿಲ್ಲ; ನೇರ ಸಂಪರ್ಕವನ್ನು ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ.",
+    "Clear demo activity": "ಡೆಮೊ ಚಟುವಟಿಕೆಯನ್ನು ತೆರವುಗೊಳಿಸಿ",
+    "Deletes alerts, SOS, chats and community posts. Member accounts stay registered.":
+      "ಎಚ್ಚರಿಕೆಗಳು, SOS, ಚಾಟ್‌ಗಳು ಮತ್ತು ಸಮುದಾಯ ಪೋಸ್ಟ್‌ಗಳು ಅಳಿಯುತ್ತವೆ. ಸದಸ್ಯರ ಖಾತೆಗಳು ಉಳಿಯುತ್ತವೆ.",
+    "Type CLEAR to confirm": "ಖಚಿತಪಡಿಸಲು CLEAR ಎಂದು ಟೈಪ್ ಮಾಡಿ",
+    "Demo activity cleared.": "ಡೆಮೊ ಚಟುವಟಿಕೆ ತೆರವುಗೊಳಿಸಲಾಗಿದೆ.",
+    "Could not clear demo activity.": "ಡೆಮೊ ಚಟುವಟಿಕೆಯನ್ನು ತೆರವುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+    "Join live demo": "ಲೈವ್ ಡೆಮೊಗೆ ಸೇರಿ",
+    "Could not join the live demo. Try again.":
+      "ಲೈವ್ ಡೆಮೊಗೆ ಸೇರಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "Join the shared live demo. An administrator reviews new members before they can see community information.":
+      "ಹಂಚಿಕೆಯ ಲೈವ್ ಡೆಮೊಗೆ ಸೇರಿ. ಹೊಸ ಸದಸ್ಯರು ಸಮುದಾಯದ ಮಾಹಿತಿಯನ್ನು ನೋಡುವ ಮೊದಲು ನಿರ್ವಾಹಕರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.",
+    "Your phone number is unverified and stays private. Keep this browser to retain your demo sign-in.":
+      "ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ ಮತ್ತು ಖಾಸಗಿಯಾಗಿರುತ್ತದೆ. ಡೆಮೊ ಸೈನ್ ಇನ್ ಉಳಿಯಲು ಇದೇ ಬ್ರೌಸರ್ ಬಳಸಿ.",
+    "Phone number (unverified)": "ಫೋನ್ ಸಂಖ್ಯೆ (ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ)",
+    "Your phone number": "ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ",
+    "This number is not verified and is visible only to you.":
+      "ಈ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ ಮತ್ತು ಇದು ನಿಮಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.",
+    "Admin setup code (first admin only)":
+      "ನಿರ್ವಾಹಕ ಸೆಟಪ್ ಕೋಡ್ (ಮೊದಲ ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ)",
+    "Leave blank unless you are the first admin":
+      "ನೀವು ಮೊದಲ ನಿರ್ವಾಹಕರಲ್ಲದಿದ್ದರೆ ಖಾಲಿ ಬಿಡಿ",
+    "Enter a 10 to 15 digit unverified phone number.":
+      "ಪರಿಶೀಲಿಸದ 10 ರಿಂದ 15 ಅಂಕಿಗಳ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
     "Local demo sign-in does not verify identity.":
       "ಸ್ಥಳೀಯ ಡೆಮೊ ಸೈನ್-ಇನ್ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
     ". Open the link in this browser to continue.":
@@ -506,10 +555,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "2 · Street administrators": "2 · ಬೀದಿಯ ನಿರ್ವಾಹಕರು",
     "3 · Community administrators": "3 · ಸಮುದಾಯದ ನಿರ್ವಾಹಕರು",
     "A safer neighborhood.": "ಹೆಚ್ಚು ಸುರಕ್ಷಿತ ನೆರೆಹೊರೆ.",
-    "AI suggests a severity and shows approved safety steps after you describe the incident.":
-      "ಘಟನೆ ವಿವರಿಸಿದ ನಂತರ AI ತೀವ್ರತೆ ಮತ್ತು ಅನುಮೋದಿತ ಸುರಕ್ಷತಾ ಕ್ರಮಗಳನ್ನು ಸೂಚಿಸುತ್ತದೆ.",
-    "AI-suggested": "AI ಸೂಚನೆ",
-    "AI-suggested safety guidance": "AI ಸೂಚಿಸಿದ ಸುರಕ್ಷತಾ ಮಾರ್ಗದರ್ಶನ",
     Accept: "ಸ್ವೀಕರಿಸಿ",
     Acknowledge: "ಸ್ವೀಕೃತಿ ತಿಳಿಸಿ",
     Active: "ಸಕ್ರಿಯ",
@@ -592,7 +637,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Confirm cancellation": "ರದ್ದತಿಯನ್ನು ಖಚಿತಪಡಿಸಿ",
     Connected: "ಸಂಪರ್ಕಿಸಲಾಗಿದೆ",
     "Connected by you.": "ನಿಮ್ಮಿಂದ ಸಂಪರ್ಕಗೊಂಡಿದೆ.",
-    "Continue with Google": "Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ",
     Contact: "ಸಂಪರ್ಕಿಸಿ",
     "Contact camera owner": "ಕ್ಯಾಮೆರಾ ಮಾಲೀಕರನ್ನು ಸಂಪರ್ಕಿಸಿ",
     "Contact companion": "ಜೊತೆಗಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ",
@@ -860,8 +904,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Short, clear title": "ಚಿಕ್ಕ, ಸ್ಪಷ್ಟ ಶೀರ್ಷಿಕೆ",
     "Sign in securely with your email. Connect with neighbors, share updates and look out for each other.":
       "ನಿಮ್ಮ ಇಮೇಲ್ ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಸೈನ್-ಇನ್ ಮಾಡಿ. ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಿ, ಮಾಹಿತಿ ಹಂಚಿ ಮತ್ತು ಪರಸ್ಪರ ಕಾಳಜಿ ವಹಿಸಿ.",
-    "Sign in securely with Google. Connect with neighbors, share updates and look out for each other.":
-      "Google ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಸೈನ್-ಇನ್ ಮಾಡಿ. ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಿ, ಮಾಹಿತಿ ಹಂಚಿ ಮತ್ತು ಪರಸ್ಪರ ಕಾಳಜಿ ವಹಿಸಿ.",
     "Sign in with your mobile number. Other residents never see it.":
       "ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ ಸೈನ್-ಇನ್ ಮಾಡಿ. ಇತರ ನಿವಾಸಿಗಳಿಗೆ ಅದು ಕಾಣಿಸುವುದಿಲ್ಲ.",
     "Sign out": "ಸೈನ್ ಔಟ್ ಮಾಡಿ",

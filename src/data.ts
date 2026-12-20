@@ -176,7 +176,12 @@ export interface DataService {
   readonly mode: "local" | "cloud";
   login(phone: string): Promise<string>;
   profile(id: string): Promise<Profile | null>;
-  register(id: string, phone: string, details: Registration): Promise<Profile>;
+  register(
+    id: string,
+    phone: string,
+    details: Registration,
+    adminSetupCode?: string,
+  ): Promise<Profile>;
   snapshot(): Promise<Snapshot>;
   subscribe(onChange: () => void): () => void;
   addAlert(alert: Omit<Alert, "id" | "created_at">): Promise<void>;
@@ -1002,7 +1007,7 @@ export class SupabaseService implements DataService {
   }
   async login(_phone: string): Promise<string> {
     void _phone;
-    throw new Error("Cloud accounts require the verified email sign-in flow.");
+    throw new Error("Use the cloud Join live demo button to sign in.");
   }
   async profile(id: string) {
     const { data, error } = await this.client
@@ -1013,7 +1018,12 @@ export class SupabaseService implements DataService {
     if (error) throw error;
     return data as Profile | null;
   }
-  async register(_id: string, phone: string, details: Registration) {
+  async register(
+    _id: string,
+    phone: string,
+    details: Registration,
+    adminSetupCode?: string,
+  ) {
     const { data, error } = await this.client.rpc("register_member", {
       member_name: details.name,
       member_street: details.street,
@@ -1021,6 +1031,7 @@ export class SupabaseService implements DataService {
       member_language: details.language,
       member_role: details.role,
       member_phone: phone,
+      member_admin_code: adminSetupCode || null,
     });
     if (error) throw error;
     return data as Profile;

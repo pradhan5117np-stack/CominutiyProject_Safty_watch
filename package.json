@@ -13,7 +13,7 @@
     "test:e2e": "node scripts/smoke.mjs",
     "test:a11y": "node scripts/a11y.mjs",
     "test:pwa": "node scripts/pwa.mjs",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" vite.config.ts",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" \"supabase/functions/**/*.ts\" vite.config.ts",
     "preview": "vite preview --host 0.0.0.0",
     "preview:mobile": "vite preview --host 0.0.0.0",
     "test:database": "node scripts/test-database.mjs",

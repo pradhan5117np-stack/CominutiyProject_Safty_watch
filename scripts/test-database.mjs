@@ -11,6 +11,7 @@ const admin = randomUUID(),
   resident = randomUUID(),
   other = randomUUID(),
   pending = randomUUID();
+const setupCode = "0123456789abcdef".repeat(4);
 const actor = async (id) => {
   await db.exec("reset role; set role authenticated");
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
@@ -18,13 +19,15 @@ const actor = async (id) => {
 const rows = async (sql, params) => (await db.query(sql, params)).rows;
 const bootstrapSql = `
     create role anon; create role authenticated;
-    create schema auth; create schema storage;
+    create schema auth; create schema storage; create schema extensions;
     create table auth.users(id uuid primary key, email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text not null);
     create table public.unrelated_app_data(id integer primary key);
     create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1] $$;
+    -- PGlite fixture: preserves deterministic hash checking where pgcrypto is unavailable.
+    create function extensions.digest(input text,algorithm text) returns bytea language sql immutable as $$ select decode(md5(input)||md5('fixture:'||input),'hex') $$;
     alter table storage.objects enable row level security;
     grant usage on schema public,auth,storage to authenticated,anon;
     grant all on storage.objects to authenticated;
@@ -89,11 +92,23 @@ try {
   );
   await db.exec(improvements);
   console.log("upgrade migration is repeatable: passed");
+  await db.exec("reset role");
+  await db.query(
+    "update private.demo_config set setup_code_hash=encode(extensions.digest($1,'sha256'),'hex') where id=true",
+    [setupCode],
+  );
   for (const id of [admin, resident, other, pending])
     await db.query(
       "insert into auth.users(id,email_confirmed_at) values($1,now())",
       [id],
     );
+  await actor(admin);
+  await assert.rejects(db.query("select * from private.demo_config"));
+  await assert.rejects(
+    db.query(
+      "select public.register_member('Test administrator','Street A','1','en','Resident','7000000000','wrong')",
+    ),
+  );
   for (const [id, name] of [
     [admin, "Test administrator"],
     [resident, "Test resident"],
@@ -101,17 +116,23 @@ try {
   ]) {
     await actor(id);
     await db.query(
-      "select public.register_member($1,'Street A','1','en','Resident','')",
-      [name],
+      "select public.register_member($1,'Street A','1','en','Resident','7000000000',$2)",
+      [name, id === admin ? setupCode : null],
     );
+    if (id === admin) {
+      await db.query(
+        "update public.settings set value='true' where key='auto_approve_new_members'",
+      );
+    }
   }
+  console.log("server-checked first-admin code and private code hash: passed");
   await actor(admin);
   await db.query(
     "update public.settings set value='false' where key='auto_approve_new_members'",
   );
   await actor(pending);
   await db.query(
-    "select public.register_member('Pending member','Street A','4','en','Resident','')",
+    "select public.register_member('Pending member','Street A','4','en','Resident','7000000001',null)",
   );
   assert.equal((await rows("select * from public.profiles")).length, 1);
   assert.equal(
@@ -314,6 +335,24 @@ try {
   console.log(
     "populated setup and upgrade reruns preserve records and access rules: passed",
   );
+  await actor(resident);
+  await assert.rejects(db.query("select public.clear_demo_activity()"));
+  await actor(admin);
+  await db.query("select public.clear_demo_activity()");
+  await db.exec("reset role");
+  assert.equal(
+    (await rows("select count(*)::integer as n from public.alerts"))[0].n,
+    0,
+  );
+  assert.equal(
+    (await rows("select count(*)::integer as n from public.messages"))[0].n,
+    0,
+  );
+  assert.equal(
+    (await rows("select count(*)::integer as n from public.profiles"))[0].n,
+    4,
+  );
+  console.log("admin-only demo activity reset: passed");
   // Release the first PostgreSQL instance before booting the recovery fixture.
   await db.close();
   primaryClosed = true;

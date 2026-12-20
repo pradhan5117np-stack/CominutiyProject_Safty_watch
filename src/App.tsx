@@ -408,6 +408,8 @@ function Registration({
   setLanguage: (lang: Language) => void;
 }) {
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [adminSetupCode, setAdminSetupCode] = useState("");
   const [street, setStreet] = useState("Street A");
   const [house, setHouse] = useState("");
   const [role, setRole] = useState<Registration["role"]>("Resident");
@@ -420,16 +422,28 @@ function Registration({
       setError(tr("Enter your name, street and house number."));
       return;
     }
+    const enteredPhone = phone.replace(/\D/g, "");
+    if (cloudConfigured && !/^[0-9]{10,15}$/.test(enteredPhone)) {
+      setError(tr("Enter a 10 to 15 digit unverified phone number."));
+      return;
+    }
     setBusy(true);
     try {
-      const phone = sessionStorage.getItem("safety-watch-phone") || "";
-      const profile = await service.register(id, phone, {
-        name: name.trim(),
-        street: street.trim(),
-        house: house.trim(),
-        role,
-        language,
-      });
+      const contactPhone = cloudConfigured
+        ? enteredPhone
+        : sessionStorage.getItem("safety-watch-phone") || "";
+      const profile = await service.register(
+        id,
+        contactPhone,
+        {
+          name: name.trim(),
+          street: street.trim(),
+          house: house.trim(),
+          role,
+          language,
+        },
+        adminSetupCode.trim(),
+      );
       onDone(profile);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Registration failed.");
@@ -457,6 +471,35 @@ function Registration({
             required
           />
         </label>
+        {cloudConfigured && (
+          <>
+            <label>
+              {tr("Phone number (unverified)")}
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={tr("Your phone number")}
+                required
+              />
+            </label>
+            <p className="muted">
+              {tr("This number is not verified and is visible only to you.")}
+            </p>
+            <label>
+              {tr("Admin setup code (first admin only)")}
+              <input
+                type="password"
+                autoComplete="off"
+                value={adminSetupCode}
+                onChange={(e) => setAdminSetupCode(e.target.value)}
+                placeholder={tr("Leave blank unless you are the first admin")}
+              />
+            </label>
+          </>
+        )}
         <label>
           {t(language, "street")}
           {custom ? (
@@ -935,7 +978,6 @@ function NewAlert({ me, reload }: PageProps) {
   const [category, setCategory] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [suggested, setSuggested] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -995,7 +1037,7 @@ function NewAlert({ me, reload }: PageProps) {
           </div>
           <p className="muted">
             {tr(
-              "AI suggests a severity and shows approved safety steps after you describe the incident.",
+              "Choose the closest category. A safety volunteer can review the details you share.",
             )}
           </p>
           <button
@@ -1065,7 +1107,7 @@ function NewAlert({ me, reload }: PageProps) {
             <p>{description}</p>
           </div>
           <div className="suggestion">
-            <b>{tr("AI-suggested")}</b>
+            <b>{tr("Safety guidance")}</b>
             <p>
               {category === "Fire"
                 ? tr(
@@ -1075,30 +1117,12 @@ function NewAlert({ me, reload }: PageProps) {
                     "Share only details you can confirm. Keep a safe distance.",
                   )}
             </p>
-            <div>
-              <button className="secondary" onClick={() => setSuggested(true)}>
-                {tr("Use suggestion")}
-              </button>
-              <button
-                className="text-button"
-                onClick={() => setSuggested(false)}
-              >
-                {tr("Keep mine")}
-              </button>
-            </div>
           </div>
           <p className="muted">
             {severity === "Critical"
               ? tr("Critical alerts publish immediately.")
               : tr("This alert will go to admin review.")}
           </p>
-          {suggested && (
-            <p className="muted">
-              {tr(
-                "Suggestion selected. Approved safety guidance is shown above.",
-              )}
-            </p>
-          )}
           {error && <p className="error">{error}</p>}
           <button
             className="primary"
@@ -1144,7 +1168,7 @@ function AlertDetail({ me, data, reload }: PageProps) {
         {since(alert.created_at)} · {alert.status}
       </p>
       <div className="suggestion">
-        <b>{tr("AI-suggested safety guidance")}</b>
+        <b>{tr("Safety guidance")}</b>
         <p>
           {tr(
             "Keep a safe distance, check official guidance, and call 112 if there is immediate danger.",
@@ -1564,20 +1588,20 @@ function CallPage({ me, data }: PageProps) {
           return;
         }
         localStream.current = stream;
-        const pc = new RTCPeerConnection({
-          iceServers: [
-            { urls: "stun:stun.l.google.com:19302" },
-            ...(import.meta.env.VITE_TURN_URL
-              ? [
-                  {
-                    urls: import.meta.env.VITE_TURN_URL,
-                    username: import.meta.env.VITE_TURN_USERNAME,
-                    credential: import.meta.env.VITE_TURN_CREDENTIAL,
-                  },
-                ]
-              : []),
-          ],
-        });
+        const iceServers: RTCIceServer[] = [
+          { urls: "stun:stun.l.google.com:19302" },
+        ];
+        if (supabase) {
+          const relay = await supabase.functions.invoke("turn-credentials");
+          if (relay.error || !Array.isArray(relay.data?.iceServers)) {
+            setStatus(
+              tr("Private call relay unavailable; trying a direct connection."),
+            );
+          } else {
+            iceServers.push(...relay.data.iceServers);
+          }
+        }
+        const pc = new RTCPeerConnection({ iceServers });
         peer.current = pc;
         stream.getTracks().forEach((track) => pc.addTrack(track, stream));
         pc.ontrack = (event) => {
@@ -2122,6 +2146,7 @@ function MorePage() {
 
 function SettingsPage({
   me,
+  reload,
   language,
   setLanguage,
   theme,
@@ -2141,6 +2166,25 @@ function SettingsPage({
   setAutoFill: (v: boolean) => void;
   signOut: () => void;
 }) {
+  const [resetWord, setResetWord] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
+  const clearActivity = async () => {
+    if (!supabase || resetWord !== "CLEAR" || resetBusy) return;
+    setResetBusy(true);
+    setResetMessage("");
+    try {
+      const { error } = await supabase.rpc("clear_demo_activity");
+      if (error) throw error;
+      setResetWord("");
+      setResetMessage(tr("Demo activity cleared."));
+      await reload();
+    } catch (error) {
+      setResetMessage(errorMessage(error, "Could not clear demo activity."));
+    } finally {
+      setResetBusy(false);
+    }
+  };
   return (
     <div className="page">
       <div className="subheader">
@@ -2212,8 +2256,35 @@ function SettingsPage({
           <ChevronRight />
         </Link>
       )}
+      {cloudConfigured && me.admin_role === "community_admin" && (
+        <details className="cloud-auth-code">
+          <summary>{tr("Clear demo activity")}</summary>
+          <p className="muted">
+            {tr(
+              "Deletes alerts, SOS, chats and community posts. Member accounts stay registered.",
+            )}
+          </p>
+          <label>
+            {tr("Type CLEAR to confirm")}
+            <input
+              value={resetWord}
+              onChange={(e) => setResetWord(e.target.value)}
+              autoComplete="off"
+            />
+          </label>
+          <button
+            className="secondary"
+            type="button"
+            disabled={resetWord !== "CLEAR" || resetBusy}
+            onClick={clearActivity}
+          >
+            {tr("Clear demo activity")}
+          </button>
+          {resetMessage && <p role="status">{resetMessage}</p>}
+        </details>
+      )}
       <button className="secondary" onClick={signOut}>
-        {tr("Sign out / switch account")}
+        {cloudConfigured ? tr("Sign out") : tr("Sign out / switch account")}
       </button>
     </div>
   );

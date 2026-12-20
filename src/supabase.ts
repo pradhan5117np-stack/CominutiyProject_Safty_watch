@@ -9,7 +9,7 @@ export const cloudConfigured = Boolean(url && key) && !demoRequested;
 // One client owns the authenticated session used by data and call signalling.
 export const supabase = cloudConfigured
   ? createClient(url, key, {
-      auth: { flowType: "pkce", detectSessionInUrl: true },
+      auth: { persistSession: true, autoRefreshToken: true },
     })
   : null;
 

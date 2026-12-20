@@ -1,5 +1,5 @@
 -- Neighborhood Safety Watch base schema. Run the generated setup.sql in Supabase SQL Editor.
--- The safety migration below replaces legacy authentication with verified email sign-in.
+-- The generated setup.sql installs shared demo authentication in demo.sql.
 create extension if not exists pgcrypto;
 
 create table if not exists public.streets (id uuid primary key default gen_random_uuid(), name text not null unique, created_at timestamptz not null default now());
