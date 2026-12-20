@@ -21,7 +21,7 @@ const nameA = `Member ${Date.now()}`;
 const nameB = `Volunteer ${Date.now()}`;
 const phoneA = String(7000000000 + Math.floor(Math.random() * 99999999));
 const phoneB = String(8000000000 + Math.floor(Math.random() * 99999999));
-async function register(page, phone, name, role) {
+async function register(page, phone, name, role, street = "Street A") {
   await page.goto("http://127.0.0.1:5173/", {
     waitUntil: "domcontentloaded",
     timeout: 60000,
@@ -32,6 +32,7 @@ async function register(page, phone, name, role) {
     .getByRole("heading", { name: /Join your Community/ })
     .waitFor({ timeout: 20000 });
   await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Street").selectOption(street);
   await page
     .getByLabel("House number")
     .fill(String(Math.floor(Math.random() * 99) + 1));
@@ -54,7 +55,7 @@ try {
   });
   await a.getByRole("link", { name: /Manage members/ }).waitFor();
   console.log("first member admin: passed");
-  await register(b, phoneB, nameB, "Emergency volunteer");
+  await register(b, phoneB, nameB, "Emergency volunteer", "SIT 23rd");
   await a.getByRole("link", { name: "More", exact: true }).click();
   await a.getByRole("link", { name: "Directory", exact: true }).click();
   await a.getByText(nameB).waitFor({ timeout: 10000 });

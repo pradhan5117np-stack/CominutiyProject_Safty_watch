@@ -520,6 +520,7 @@ function Registration({
               }}
             >
               <option value="Street A">{tr("Street A")}</option>
+              <option value="SIT 23rd">SIT 23rd</option>
               <option value="Street B">{tr("Street B")}</option>
               <option value="new">{tr("Add my street")}</option>
             </select>
