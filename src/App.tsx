@@ -2713,23 +2713,27 @@ export default function App() {
             </button>
           </div>
         ) : !me ? (
-          <Registration
-            id={id}
-            onDone={(p) => {
-              setMe(p);
-              void reload();
-              navigate("/");
-            }}
-            language={language}
-            setLanguage={setLanguage}
-          />
+          <div className="screen">
+            <Registration
+              id={id}
+              onDone={(p) => {
+                setMe(p);
+                void reload();
+                navigate("/");
+              }}
+              language={language}
+              setLanguage={setLanguage}
+            />
+          </div>
         ) : !me.approved ? (
-          <div className="page">
-            <Heading first={tr("Membership")} second={tr("Pending")} />
-            <p>{tr("An admin will review your registration.")}</p>
-            <button className="secondary" onClick={signOut}>
-              {tr("Sign out")}
-            </button>
+          <div className="screen">
+            <div className="page">
+              <Heading first={tr("Membership")} second={tr("Pending")} />
+              <p>{tr("An admin will review your registration.")}</p>
+              <button className="secondary" onClick={signOut}>
+                {tr("Sign out")}
+              </button>
+            </div>
           </div>
         ) : (
           <>
