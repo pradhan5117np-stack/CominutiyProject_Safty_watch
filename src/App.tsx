@@ -446,7 +446,7 @@ function Registration({
       );
       onDone(profile);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Registration failed.");
+      setError(errorMessage(e, "Registration failed."));
     } finally {
       setBusy(false);
     }
@@ -562,7 +562,11 @@ function Registration({
             </option>
           </select>
         </label>
-        {error && <p className="error">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="primary" disabled={busy}>
           {busy ? tr("Joining…") : tr("Join community")}
         </button>
