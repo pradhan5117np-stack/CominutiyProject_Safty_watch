@@ -133,7 +133,7 @@ create policy "signals verified send" on public.call_signals for insert to authe
 );
 revoke update,delete on public.call_signals from authenticated;
 
--- Pending members cannot read the directory or interact through a direct API request.
+-- Keep community reads and actions behind the active-membership RLS check.
 drop policy if exists "profiles read" on public.profiles;
 create policy "profiles read" on public.profiles for select to authenticated using(id=auth.uid() or public.is_approved());
 do $$ declare tab text; begin

@@ -132,20 +132,19 @@ try {
   );
   await actor(pending);
   await db.query(
-    "select public.register_member('Pending member','Street A','4','en','Resident','7000000001',null)",
+    "select public.register_member('Additional member','Street A','4','en','Resident','7000000001',null)",
   );
-  assert.equal((await rows("select * from public.profiles")).length, 1);
-  assert.equal(
-    (await rows("select * from public.profiles"))[0].approved,
-    false,
+  assert.equal((await rows("select * from public.profiles")).length, 4);
+  assert.equal((await rows("select * from public.profiles"))[0].approved, true);
+  await db.query(
+    "insert into public.help_requests(author_id,title,body) values($1,'Help','Test help')",
+    [pending],
   );
-  await assert.rejects(
-    db.query(
-      "insert into public.help_requests(author_id,title,body) values($1,'Help','Test help')",
-      [pending],
-    ),
+  await actor(admin);
+  await db.query(
+    "update public.settings set value='true' where key='auto_approve_new_members'",
   );
-  console.log("pending-member access restrictions: passed");
+  console.log("new members join without admin review: passed");
 
   const chat = [resident, other].sort().join(":");
   await actor(resident);

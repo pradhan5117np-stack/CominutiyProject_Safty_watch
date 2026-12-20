@@ -14,7 +14,7 @@ Anonymous accounts survive refresh and reopening in the same browser profile. Si
 ## 2. Apply the database and first-admin check
 
 1. In this repo open `supabase/setup.sql` and copy the entire file.
-2. In Supabase open **SQL Editor → New query**, paste the whole file, and click **Run**. It is safe to rerun: records are preserved, named policies are replaced, and the current admin approval choice is retained.
+2. In Supabase open **SQL Editor → New query**, paste the whole file, and click **Run**. It is safe to rerun: records are preserved, named policies are replaced, and community membership is enabled immediately without admin review.
 3. On your PC terminal, run:
 
 ```powershell
@@ -30,7 +30,7 @@ where id = true;
 ```
 
 5. Do not paste the code into Git, docs, issues, or chat. The database stores only the hash in a private schema. The function validates the code once and clears its hash.
-6. The first person enters it in **Admin setup code** and becomes community admin. Everyone else leaves that field blank; new members are pending until Admin approves them under **More → Settings and accessibility → Manage members**.
+6. If the project has no community admin yet, the first person enters the code in **Admin setup code** and becomes community admin. Other members leave the field blank and enter the app immediately; admin approval is not required.
 
 ## 3. Publish the app
 

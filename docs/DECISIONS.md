@@ -21,6 +21,6 @@
 - 2026-12-19: Use private call-signalling records, restricted child reports and time-limited Storage policies. Test access with actual PostgreSQL policy evaluation using PGlite fixtures.
 - 2026-12-19: Queue a cloud SOS for at most two minutes with a stable request ID and explicit unconfirmed state; never silently retry a stale emergency.
 - 2026-12-20: For the four-presenter demo, replace cloud Google/email sign-in with per-browser Supabase anonymous sessions. Collect unverified phone numbers into owner-only private contacts; keep profile registration behind existing RLS and server RPC checks.
-- 2026-12-20: Use a one-time SHA-256 setup code hash in a private schema for the first community administrator. Other registrations default to pending approval. Keep reset operations server-side and community-admin-only.
+- 2026-12-20: Use a one-time SHA-256 setup code hash in a private schema for the first community administrator. Other registrations receive access immediately without admin review. Keep reset operations server-side and community-admin-only.
 - 2026-12-20: Never embed TURN provider credentials in the public Pages bundle. Issue short-lived HMAC TURN credentials from an authenticated Supabase Edge Function; mark cross-network calls unverified until the provider and separate-network tests pass.
 - 2026-12-20: Hide AI categories and web push until shared registration, safety actions, chat, and calls pass live device tests. Keep the `?demo=1` path browser-local and state that clearly.

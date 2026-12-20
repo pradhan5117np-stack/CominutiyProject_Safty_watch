@@ -9,14 +9,8 @@ create table if not exists private.demo_config (
 );
 revoke all on private.demo_config from public, anon, authenticated;
 
--- Change the approval default once. Later admin choices survive schema reruns.
-do $$ declare first_install boolean;
-begin
-  insert into private.demo_config(id) values(true) on conflict do nothing returning true into first_install;
-  if coalesce(first_install,false) then
-    update public.settings set value='false'::jsonb where key='auto_approve_new_members';
-  end if;
-end $$;
+-- Keep the one-time admin setup configuration without disabling immediate member access.
+insert into private.demo_config(id) values(true) on conflict do nothing;
 
 -- Remove the former six-argument email registration entry point completely.
 drop function if exists public.register_member(text,text,text,text,text,text);

@@ -5,7 +5,7 @@ begin;
 -- Apply once to an existing project. Also included in setup.sql for new projects.
 create or replace function public.member_approval_default() returns trigger language plpgsql security definer set search_path=public as $$
 begin
-  new.approved := new.admin_role='community_admin' or coalesce((select value::boolean from public.settings where key='auto_approve_new_members'),true);
+  new.approved := true;
   return new;
 end $$;
 drop trigger if exists member_approval_default on public.profiles;
@@ -18,12 +18,17 @@ begin
   select * into actor from public.profiles where id=auth.uid();
   select * into target from public.profiles where id=update_member.member_id for update;
   if actor.id is null or not actor.approved or actor.admin_role='none' or target.id is null or member_id=auth.uid() then raise exception 'Not authorized'; end if;
+  if new_approved is false then raise exception 'Member approval is not required'; end if;
   if actor.admin_role<>'community_admin' and (new_role is not null or target.street<>actor.street or target.admin_role<>'none') then raise exception 'Community admin access required'; end if;
   if new_role is not null and new_role not in ('none','street_admin','community_admin') then raise exception 'Invalid role'; end if;
-  update public.profiles set admin_role=coalesce(new_role,admin_role), approved=coalesce(new_approved,approved) where id=update_member.member_id;
-  update public.memberships set status=case when (select approved from public.profiles where id=update_member.member_id) then 'approved' else 'pending' end where memberships.member_id=update_member.member_id;
+  update public.profiles set admin_role=coalesce(new_role,admin_role), approved=true where id=update_member.member_id;
+  update public.memberships set status='approved' where memberships.member_id=update_member.member_id;
   insert into public.audit_logs(actor_id,action,target_id) values(auth.uid(),'Updated membership',member_id);
 end $$;
+update public.profiles set approved=true where approved=false;
+update public.memberships set status='approved';
+insert into public.settings(key,value) values('auto_approve_new_members','true'::jsonb)
+on conflict(key) do update set value='true'::jsonb;
 alter table public.alerts add column if not exists image_path text;
 alter table public.messages drop constraint if exists messages_kind_check;
 alter table public.messages add constraint messages_kind_check check(kind in ('text','location','image'));
@@ -228,7 +233,7 @@ create policy "signals verified send" on public.call_signals for insert to authe
 );
 revoke update,delete on public.call_signals from authenticated;
 
--- Pending members cannot read the directory or interact through a direct API request.
+-- Keep community reads and actions behind the active-membership RLS check.
 drop policy if exists "profiles read" on public.profiles;
 create policy "profiles read" on public.profiles for select to authenticated using(id=auth.uid() or public.is_approved());
 do $$ declare tab text; begin
@@ -435,14 +440,8 @@ create table if not exists private.demo_config (
 );
 revoke all on private.demo_config from public, anon, authenticated;
 
--- Change the approval default once. Later admin choices survive schema reruns.
-do $$ declare first_install boolean;
-begin
-  insert into private.demo_config(id) values(true) on conflict do nothing returning true into first_install;
-  if coalesce(first_install,false) then
-    update public.settings set value='false'::jsonb where key='auto_approve_new_members';
-  end if;
-end $$;
+-- Keep the one-time admin setup configuration without disabling immediate member access.
+insert into private.demo_config(id) values(true) on conflict do nothing;
 
 -- Remove the former six-argument email registration entry point completely.
 drop function if exists public.register_member(text,text,text,text,text,text);

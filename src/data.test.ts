@@ -68,22 +68,18 @@ test("ending an SOS clears its shared location", async () => {
   expect((await service.snapshot()).locations).toHaveLength(0);
 });
 
-test("membership approval is configurable and residents cannot change roles", async () => {
+test("members join immediately and residents cannot change roles", async () => {
   const service = new LocalService();
   const admin = await service.login("9000000001");
   await service.register(admin, "9000000001", details("Admin member"));
-  await service.setAutoApprove(false, admin);
   const resident = await service.login("9000000002");
   expect(
     (await service.register(resident, "9000000002", details("New member")))
       .approved,
-  ).toBe(false);
-  await expect(service.setAutoApprove(true, resident)).rejects.toThrow();
+  ).toBe(true);
   await expect(
     service.setRole(admin, { admin_role: "none" }, resident),
   ).rejects.toThrow();
-  await service.setRole(resident, { approved: true }, admin);
-  expect((await service.profile(resident))?.approved).toBe(true);
 });
 
 test("drainage creates a hazard and invalid water schedules are rejected", async () => {

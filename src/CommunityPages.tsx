@@ -618,8 +618,8 @@ export function AdminOverview({ me, data, reload }: Props) {
       </h1>
       <div className="simple-card">
         <h2>
-          {data.profiles.filter((p) => !p.approved).length}
-          {tr("pending members")}
+          {data.profiles.filter((p) => p.approved).length}
+          {tr("registered members")}
         </h2>
         <p>
           {data.alerts.filter((a) => a.status === "pending").length}
@@ -630,32 +630,6 @@ export function AdminOverview({ me, data, reload }: Props) {
         <p role="alert" className="error">
           {error}
         </p>
-      )}
-      {me.admin_role === "community_admin" && (
-        <label className="setting-row">
-          {tr("Auto-approve new members")}
-          <input
-            type="checkbox"
-            checked={data.autoApprove}
-            disabled={busy}
-            onChange={async (e) => {
-              setBusy(true);
-              setError("");
-              try {
-                await service.setAutoApprove(e.target.checked, me.id);
-                await reload();
-              } catch (err) {
-                setError(
-                  err instanceof Error
-                    ? err.message
-                    : "Could not save setting.",
-                );
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
-        </label>
       )}
       <Link className="feature-link" to="/members">
         {tr("Manage members")}

@@ -26,6 +26,7 @@ export type Profile = {
   approved: boolean;
   created_at: string;
 };
+export type MemberAdminUpdate = Pick<Partial<Profile>, "admin_role">;
 export type Alert = {
   image_path?: string | null;
   id: string;
@@ -97,7 +98,6 @@ export type Snapshot = {
   blocks: MemberBlock[];
   reports: ContentReport[];
   community: CommunityData;
-  autoApprove: boolean;
   profiles: Profile[];
   alerts: Alert[];
   sos: Sos[];
@@ -172,7 +172,6 @@ export interface DataService {
     status: string,
     actorId: string,
   ): Promise<void>;
-  setAutoApprove(value: boolean, actorId: string): Promise<void>;
   readonly mode: "local" | "cloud";
   login(phone: string): Promise<string>;
   profile(id: string): Promise<Profile | null>;
@@ -204,7 +203,7 @@ export interface DataService {
   readChat(chatId: string, readerId: string): Promise<void>;
   notify(userId: string, title: string, body: string): Promise<void>;
   readNotice(id: string): Promise<void>;
-  setRole(id: string, patch: Partial<Profile>, actorId: string): Promise<void>;
+  setRole(id: string, patch: MemberAdminUpdate, actorId: string): Promise<void>;
   addHelp(authorId: string, title: string, body: string): Promise<void>;
   updateHelp(id: string, status: HelpRequest["status"]): Promise<void>;
 }
@@ -214,7 +213,6 @@ const blank = (): Snapshot => ({
   blocks: [],
   reports: [],
   community: blankCommunity(),
-  autoApprove: true,
   profiles: [],
   alerts: [],
   sos: [],
@@ -502,6 +500,12 @@ export class LocalService implements DataService {
         ...blank(),
         phones: {},
         ...stored,
+        profiles: Array.isArray(stored.profiles)
+          ? stored.profiles.map((profile: Profile) => ({
+              ...profile,
+              approved: true,
+            }))
+          : [],
         community: { ...blankCommunity(), ...stored.community },
       };
     } catch {
@@ -532,7 +536,7 @@ export class LocalService implements DataService {
       id,
       ...details,
       admin_role: db.profiles.length ? "none" : "community_admin",
-      approved: !db.profiles.length || db.autoApprove,
+      approved: true,
       created_at: now(),
     };
     db.phones[phone] = id;
@@ -673,7 +677,7 @@ export class LocalService implements DataService {
     );
     this.write(db);
   }
-  async setRole(id: string, patch: Partial<Profile>, actorId: string) {
+  async setRole(id: string, patch: MemberAdminUpdate, actorId: string) {
     const db = this.read();
     const actor = db.profiles.find((p) => p.id === actorId);
     const target = db.profiles.find((p) => p.id === id);
@@ -694,9 +698,6 @@ export class LocalService implements DataService {
             ...p,
             ...(patch.admin_role !== undefined
               ? { admin_role: patch.admin_role }
-              : {}),
-            ...(patch.approved !== undefined
-              ? { approved: patch.approved }
               : {}),
           }
         : p,
@@ -840,22 +841,6 @@ export class LocalService implements DataService {
       actor_id: actorId,
       action: `${table}: ${status}`,
       target_id: id,
-      created_at: now(),
-    });
-    this.write(db);
-  }
-  async setAutoApprove(value: boolean, actorId: string) {
-    const db = this.read();
-    if (
-      db.profiles.find((p) => p.id === actorId)?.admin_role !==
-      "community_admin"
-    )
-      throw new Error("Community admin access required.");
-    db.autoApprove = value;
-    db.community.audit_logs.unshift({
-      id: uid(),
-      actor_id: actorId,
-      action: `Auto-approve: ${value}`,
       created_at: now(),
     });
     this.write(db);
@@ -1076,9 +1061,6 @@ export class SupabaseService implements DataService {
       community,
       blocks,
       reports,
-      autoApprove:
-        settings.find((s) => s.key === "auto_approve_new_members")?.value !==
-        false,
       profiles,
       alerts,
       sos,
@@ -1171,12 +1153,12 @@ export class SupabaseService implements DataService {
   async readNotice(id: string) {
     await this.update("notifications", id, { read_at: now() });
   }
-  async setRole(id: string, patch: Partial<Profile>, _actorId: string) {
+  async setRole(id: string, patch: MemberAdminUpdate, _actorId: string) {
     void _actorId;
     const { error } = await this.client.rpc("update_member", {
       member_id: id,
       new_role: patch.admin_role ?? null,
-      new_approved: patch.approved ?? null,
+      new_approved: null,
     });
     if (error) throw error;
   }
@@ -1231,13 +1213,6 @@ export class SupabaseService implements DataService {
         throw new Error("Invalid status update.");
       await this.update(table, id, { status });
     }
-  }
-  async setAutoApprove(value: boolean, _actorId: string) {
-    void _actorId;
-    const { error } = await this.client
-      .from("settings")
-      .upsert({ key: "auto_approve_new_members", value });
-    if (error) throw error;
   }
 }
 

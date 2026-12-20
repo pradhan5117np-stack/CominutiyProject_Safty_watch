@@ -80,7 +80,6 @@ const empty: Snapshot = {
   blocks: [],
   reports: [],
   community: blankCommunity(),
-  autoApprove: true,
   profiles: [],
   alerts: [],
   sos: [],
@@ -2343,26 +2342,6 @@ function MembersPage({ me, data, reload }: PageProps) {
             <option value="street_admin">{tr("Street admin")}</option>
             <option value="community_admin">{tr("Community admin")}</option>
           </select>
-          <label>
-            {tr("Approved")}{" "}
-            <input
-              type="checkbox"
-              checked={p.approved}
-              disabled={
-                p.id === me.id ||
-                (me.admin_role !== "community_admin" &&
-                  (p.street !== me.street || p.admin_role !== "none"))
-              }
-              onChange={async (e) => {
-                await service.setRole(
-                  p.id,
-                  { approved: e.target.checked },
-                  me.id,
-                );
-                await reload();
-              }}
-            />
-          </label>
         </div>
       ))}
     </div>

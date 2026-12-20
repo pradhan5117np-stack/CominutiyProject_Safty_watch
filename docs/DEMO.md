@@ -1,34 +1,37 @@
-# Seven-minute live demo
+# Seven-minute five-person live demo
 
 ## Before the team arrives
 
-Use the shared HTTPS URL on four separate phones or laptops. Keep every browser signed in; anonymous accounts are tied to that browser and are lost if someone signs out or clears browser data. The presenter on Admin role must be the first person to register and enter the one-time setup code. Set up the Supabase migration and anonymous Auth first using [SETUP_ONCE.md](SETUP_ONCE.md). Approve each presenter from **More → Settings and accessibility → Manage members** as they join. Use sample names and numbers only; numbers are unverified and private.
+Use the live HTTPS URL on five separate phones or laptops. The app is a cloud-backed installable PWA. Its current sign-in is anonymous: each account stays in the browser/device that created it, and the entered phone number is unverified rather than a login credential. Do not sign out or clear site data during the presentation.
 
-Use a photo of a harmless demo object. Ask for location permission on the Resident phone before SOS. Do not send a real emergency alert as a presentation prop. If live audio has not passed on two separate networks, use the saved call screen and say that cross-network audio still needs verification; do not claim it is connected.
+Use the existing community-admin account on the same browser/device where it was first registered. The first-admin setup code is one-time and is only needed if this Supabase project has no community admin yet. Each other presenter registers on their own device with **SIT 23rd** and their listed role; membership opens immediately with no admin review. Check that each phone number has 10–15 digits; correct the fifth number before that person registers.
+
+Install the PWA from the live URL using [INSTALL.md](INSTALL.md). Use a harmless demo photo. Ask the Resident to allow location before SOS. Do not send a real emergency alert as a presentation prop. Do not claim cross-network audio unless two people have heard audio in both directions on separate networks before the presentation.
 
 ## Run of show
 
 | Time | Presenter | Says | Taps |
 | --- | --- | --- | --- |
-| 0:00–0:40 | Admin | “This is one shared neighborhood app. I’m joining as the organizer, and members keep their number private.” | Tap **Join live demo**. Enter admin name, unverified sample phone, street, house and the one-time admin setup code. Tap **Join community**. Open **More → Settings → Manage members**. |
-| 0:40–1:20 | Resident | “I join from my own phone. The number is labelled unverified, and the admin approves new people.” | Tap **Join live demo**; enter a sample identity and register. Admin checks this person’s **Approved** box. Resident opens **Home** and **Directory**. |
-| 1:20–2:05 | Volunteer | “I can receive a nearby SOS, see the location only for that response, and acknowledge it.” | Join with role **Emergency volunteer**. Admin approves. On Resident phone open **Safety → SOS**, leave location sharing on, tap SOS twice. Volunteer taps the new SOS and **Acknowledge**. Resident shows the changed status. |
-| 2:05–2:45 | Senior citizen | “I can use the same safety information in Kannada or Hindi and change text size.” | Join as **Senior resident**; Admin approves. Senior changes **Settings → Language** to Kannada, chooses larger text and opens **Alerts**. Resident restores English before the next section if needed. |
-| 2:45–3:35 | Resident | “A category makes the severity clear. A photo can show neighbors what needs attention.” | Open **Alerts → New alert**. Choose **Water or drainage** or **Security**, enter a fictional title and detail, attach the harmless demo photo, review and submit. Show the card to the other devices. |
-| 3:35–4:25 | Volunteer | “The private chat gets messages without exposing phone numbers.” | Open **Directory**, choose the Resident and tap **Message**. Send a short message. Resident replies. Each presenter points out the new message on their own screen. |
-| 4:25–5:15 | Resident and Volunteer | “Audio calls use the app’s private signaling and a time-limited relay credential when configured.” | From Resident open the Volunteer conversation and tap **Call**. Volunteer accepts. Verify that audio is heard in both directions. Hang up. If this preflight has not passed across two networks, show `docs/screenshots/call.png` and name the live network test as pending. |
-| 5:15–6:20 | Senior citizen and Admin | “Lost items, hazards, water and drainage updates keep routine issues beside the urgent alerts.” | Senior opens **More → Hazards and lost items** and submits a fictional lost item. Admin opens water and drainage, adds a demo update, then posts an announcement. The other phones open Community to see the shared changes. |
-| 6:20–7:00 | Admin | “The organizer can approve members and clear activity before the next presentation.” | Open **Manage members** to show approval controls. Open **Settings**, expand **Clear demo activity**, type `CLEAR`, and tap the button only after everyone has seen the data. Member accounts remain. |
+| 0:00–0:35 | Admin | “This is one shared neighborhood app. Phone numbers are unverified contact details; members can join without waiting for approval.” | Open the existing admin session on its registered device. Visit **More → Settings → Manage members** to show the member directory and role controls. |
+| 0:35–1:05 | Resident | “I join from my own device and can use the community right away.” | Register as **Resident** on a second device. Confirm Home and Directory open immediately. |
+| 1:05–1:55 | Volunteer | “A volunteer can receive a nearby SOS, open its location for the response, and acknowledge it.” | Register as **Emergency volunteer** on a third device. Resident opens **Safety → SOS**, enables location sharing, and taps SOS twice. Volunteer acknowledges. Resident shows the changed status. |
+| 1:55–2:35 | Senior citizen | “The same safety information is available with larger text and in Kannada or Hindi.” | Register as **Senior resident** on a fourth device. Senior changes **Settings → Language** to Kannada, increases text size, and opens **Alerts**. |
+| 2:35–3:15 | Parent or guardian | “A child-safety concern is restricted to the people who need to review it.” | Register as **Parent or guardian** on a fifth device. Submit a fictional concern with no child names or personal details. Admin opens the restricted report. |
+| 3:15–3:55 | Resident | “A category makes the alert easy to scan. A photo helps neighbors understand the issue.” | Open **Alerts → New alert**. Choose **Water or drainage** or **Security**, enter fictional details, attach a harmless photo, review, and submit. Confirm another device sees it. |
+| 3:55–4:35 | Volunteer | “Private chat messages arrive without sharing phone numbers.” | Open **Directory**, choose the Resident, and tap **Message**. Send a short message; Resident replies. |
+| 4:35–5:20 | Resident and Volunteer | “Calls use private signaling and a time-limited relay credential when configured.” | Call and accept. Confirm both sides hear audio, then hang up. If this was not tested across two separate networks, show `screenshots/call.png` and state that cross-network audio is still unverified. |
+| 5:20–6:15 | Senior citizen and Admin | “Routine issues sit alongside urgent safety information.” | Senior submits a fictional lost item. Admin adds water and drainage updates and posts an announcement. Other devices confirm the records appear. |
+| 6:15–7:00 | Admin | “Members join right away, and the organizer can manage community roles and clear presentation activity.” | Show **Manage members**. Open **Settings → Clear demo activity**, type `CLEAR`, and confirm only after everyone has seen the records. Member accounts remain. |
 
 ## If internet is weak
 
-Do not promise that an offline action reached the group. Cloud members need internet for sign-in, shared writes, Realtime updates, map tiles and calls. The offline shell can open the app, but queued SOS shows a delivery state and must be confirmed after reconnecting.
+Do not promise that an offline action reached the group. Shared records, authentication, live updates, map tiles, and calls need an internet connection. The offline shell can open, but queued SOS must be confirmed on a second device after reconnection.
 
-1. Put the phones on the same known-good Wi-Fi or mobile network before starting; test one Resident and one Volunteer first.
-2. If shared updates stop, stop creating records. Show the pre-captured screens below and explain that they are recorded interface examples, not live shared data.
-3. Use the local demo only if everyone is on one laptop/browser session and label it **local demo**. Its records do not sync to the phones.
-4. For calls, keep the presentation on the call screen unless both people have confirmed two-way audio. Never substitute a silent UI for a working call.
-5. Retry live sharing once the network returns, and check that a second device sees the record before continuing.
+1. Test all five devices on their intended Wi-Fi or mobile networks before starting. Confirm the Admin and Volunteer can see one another.
+2. If shared updates stop, stop creating records. Show the screenshots below and label them as recorded examples, not live shared data.
+3. Use `?demo=1` only for a one-device local preview; those records do not sync to the team.
+4. Keep the call section on screenshots unless both people have confirmed two-way audio across separate networks.
+5. Resume live sharing after the network returns, then verify each record on a second device before continuing.
 
 | Screen | Screenshot |
 | --- | --- |
@@ -38,4 +41,4 @@ Do not promise that an offline action reached the group. Cloud members need inte
 | Shared messages and call layout | [chat-thread.png](screenshots/chat-thread.png), [call.png](screenshots/call.png) |
 | Desktop overview | [desktop-home.png](screenshots/desktop-home.png) |
 
-These screens are fallback visuals. They do not prove cloud delivery, real location permission, or cross-network audio. Re-capture them from the live app after the team finishes the device tests.
+These screenshots do not prove cloud delivery, live location permission, or cross-network audio. Re-capture them from the live app after the team completes device testing.

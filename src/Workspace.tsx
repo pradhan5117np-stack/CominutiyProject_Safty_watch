@@ -409,8 +409,6 @@ export function Dashboard({ me, data }: { me: Profile; data: Snapshot }) {
               <div>
                 <b>{tr("Community administration")}</b>
                 <small>
-                  {data.profiles.filter((p) => !p.approved).length}
-                  {tr("pending members ·")}{" "}
                   {data.alerts.filter((a) => a.status === "pending").length}{" "}
                   {tr("alerts to review")}
                 </small>
