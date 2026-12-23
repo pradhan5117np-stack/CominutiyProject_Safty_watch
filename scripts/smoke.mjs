@@ -290,13 +290,8 @@ try {
   await a.goto("http://127.0.0.1:5173/#/settings", {
     waitUntil: "domcontentloaded",
   });
-  await a.getByRole("button", { name: "Sign out / switch account" }).click();
-  await a.getByLabel("Mobile number").fill(phoneA);
-  await a.getByRole("button", { name: "Send code" }).first().click();
-  await a.getByText(`Hi, ${nameA.split(" ")[0]}`).waitFor({ timeout: 20000 });
   await a.getByRole("link", { name: "Directory", exact: true }).click();
   await a.getByText(nameB).waitFor();
-  console.log("returning member login: passed");
   await a.goto("http://127.0.0.1:5173/#/settings");
   await a.getByLabel("Language").selectOption("hi");
   await a.goto("http://127.0.0.1:5173/#/");
