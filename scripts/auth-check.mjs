@@ -1,11 +1,6 @@
-import { existsSync } from "node:fs";
-import { chromium } from "@playwright/test";
+import { launchBrowser } from "./browser.mjs";
 
-const edgePath = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const browser = await chromium.launch({
-  headless: true,
-  ...(existsSync(edgePath) ? { executablePath: edgePath } : {}),
-});
+const browser = await launchBrowser();
 const options = {
   viewport: { width: 390, height: 844 },
   permissions: [

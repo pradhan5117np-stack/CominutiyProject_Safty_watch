@@ -1,7 +1,7 @@
-import { chromium } from "@playwright/test";
+import { launchBrowser } from "./browser.mjs";
 import AxeBuilder from "@axe-core/playwright";
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
 });

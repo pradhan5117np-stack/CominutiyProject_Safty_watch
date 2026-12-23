@@ -1,9 +1,6 @@
-import { existsSync } from "node:fs";
-import { chromium } from "@playwright/test";
-const edgePath = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const browser = await chromium.launch({
-  headless: true,
-  ...(existsSync(edgePath) ? { executablePath: edgePath } : {}),
+import { launchBrowser } from "./browser.mjs";
+
+const browser = await launchBrowser({
   args: [
     "--use-fake-ui-for-media-stream",
     "--use-fake-device-for-media-stream",

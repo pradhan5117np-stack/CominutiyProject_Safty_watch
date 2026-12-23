@@ -22,7 +22,14 @@ The local `?demo=1` mode stores shared demo data in browser local storage. The s
 
 - **PASSED — cleanup:** removed superseded planning docs and schema fragments, deleted the unused schema composer and cloud sign-in component, removed their stale strings and styles, and updated the three-presenter demo and setup guidance.
 - **PASSED — local checks:** TypeScript, ESLint, 9 unit tests, the PGlite database suite, and the production build passed.
-- **NOT PASSING — repository format check:** `npm run format:check` reports 24 existing source files as unformatted. No broad style-only rewrite was applied to unrelated files.
+- **PASSED — repository format check:** applied the configured Prettier style across the checked source files so the Pages workflow formatting gate is green.
+
+## Phase 5: release verification
+
+- **PASSED — local end-to-end:** random OTP registration, returning login, SOS/location/acknowledgement, two-way private chat, member promotion, and `/check` pass in Playwright. The three-context check copies local demo data between isolated browser contexts; this tests the app flows locally, not hosted Realtime.
+- **PASSED — accessibility:** axe reports zero WCAG 2.1 A/AA violations across 15 checked screens.
+- **PASSED — PWA:** production manifest and controlling service worker verified, including the offline shell.
+- **UNVERIFIED — hosted Supabase:** no `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` are configured in this workspace. Hosted Auth, Realtime, upload, and cross-network TURN behavior were not exercised.
 
 ## Live service checks
 

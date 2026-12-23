@@ -1,8 +1,9 @@
-import { chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { launchBrowser } from "./browser.mjs";
 
 const url =
   process.argv[2] || "http://127.0.0.1:4173/CominutiyProject_Safty_watch/";
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   const context = await browser.newContext({ serviceWorkers: "allow" });
   const page = await context.newPage();
