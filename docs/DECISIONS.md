@@ -30,3 +30,4 @@
 - 2026-12-23: Use a replaceable demo AuthProvider with random, one-use six-digit OTPs, a 30-second resend delay and optional delayed auto-fill; phone-derived Supabase credentials are explicitly documented as demo-only.
 - 2026-12-23: Link legacy anonymous accounts in place when their signed-in browser can read their own private phone contact; use synthetic phone accounts for new and returning logins.
 - 2026-12-23: Remove the first-admin setup-code flow; serialize registration and assign community admin to the first profile without an existing community admin.
+- 2026-12-23: Add a pre-demo page that probes actual permissions, service/Realtime/TURN reachability, PWA display mode, language switching, and a temporary self-message; only prompt for device permissions after a user tap.

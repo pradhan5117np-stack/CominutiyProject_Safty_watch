@@ -49,6 +49,7 @@ import { CarePage } from "./CarePages";
 import { OfflineSos } from "./OfflineSos";
 import { queueSos, pendingSos } from "./sosQueue";
 import { CallHistory } from "./CallHistory";
+import { PreDemoCheck } from "./PreDemoCheck";
 import { errorMessage, supabase } from "./supabase";
 import L from "leaflet";
 import {
@@ -2183,6 +2184,11 @@ function SettingsPage({
         <span>{tr("Preferences")}</span>
       </div>
       <Heading first={tr("Your")} second={tr("Settings")} />
+      <Link className="feature-link" to="/check">
+        <Check />
+        {tr("Pre-demo self-check")}
+        <ChevronRight />
+      </Link>
       <Link className="feature-link" to="/more">
         <Compass />
         {tr("More community tools")}
@@ -2555,11 +2561,11 @@ export default function App() {
     });
     return unsubscribe;
   }, [id, data.blocks, route.pathname]);
-  const setLanguage = (v: Language) => {
+  const setLanguage = useCallback((v: Language) => {
     setLanguageState(v);
     localStorage.setItem("safety-watch-language", v);
     document.documentElement.lang = v;
-  };
+  }, []);
   const setAutoFill = (v: boolean) => {
     setAutoFillState(v);
     localStorage.setItem("safety-watch-autofill", v ? "on" : "off");
@@ -2839,6 +2845,16 @@ export default function App() {
                   }
                 />
                 <Route
+                  path="/check"
+                  element={
+                    <PreDemoCheck
+                      me={me}
+                      language={language}
+                      setLanguage={setLanguage}
+                    />
+                  }
+                />
+                <Route
                   path="/members"
                   element={<MembersPage {...pageProps!} />}
                 />
@@ -3002,6 +3018,11 @@ export default function App() {
           <p className="muted">
             {tr("Open another account in a private window.")}
           </p>
+          <Link className="feature-link" to="/check">
+            <Check />
+            {tr("Pre-demo self-check")}
+            <ChevronRight />
+          </Link>
           <div className="mode-badge">
             {cloudConfigured
               ? tr("Cloud mode")

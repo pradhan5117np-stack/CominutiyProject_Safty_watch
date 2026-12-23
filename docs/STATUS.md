@@ -10,6 +10,8 @@ Last reviewed: 2026-12-23
 - **PASSED — source checks:** TypeScript, ESLint, unit tests, and the PGlite database suite passed after the Phase 2 changes.
 - **UNVERIFIED — hosted Supabase phone recovery:** no Supabase URL/key environment variables are available in this workspace. The email/password configuration and cross-device sign-in were not exercised against the hosted project.
 - **UNVERIFIED — legacy anonymous account linking:** the in-place linking code is present, but requires a real existing Supabase anonymous session and was not exercised against the hosted project.
+- **PASSED — local self-check page:** Playwright verified the Settings link, local self-message round trip, language probe, actionable cloud/TURN failure text, and Copy results. The desktop Demo controls link is also covered.
+- **UNVERIFIED — hosted self-check signals:** Supabase Realtime and TURN checks need the configured hosted project; browser permission prompts and installed-PWA mode depend on each presenter device.
 
 The local `?demo=1` mode stores shared demo data in browser local storage. The second-context check copies that storage; it does not prove cloud recovery. Demo OTPs are displayed in-app and do not verify control of a phone number. Synthetic phone credentials are demo-only and are not secure authentication.
 

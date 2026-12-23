@@ -1200,6 +1200,73 @@ input[type="checkbox"] {
   width: 48%;
   min-height: 44px;
 }
+.check-language-probe {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: -6px 0 12px;
+}
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+.check-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  border-radius: 18px;
+  padding: 14px;
+  background: var(--card);
+}
+.check-row .check-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #3dc2a81c;
+  color: var(--teal);
+}
+.check-row.fail .check-icon {
+  color: var(--amber);
+  background: #f2b24a1c;
+}
+.check-row > div {
+  min-width: 0;
+}
+.check-row p,
+.check-row small {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+.check-row small {
+  color: var(--text);
+}
+.check-row > strong {
+  color: var(--teal);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+.check-row.fail > strong {
+  color: var(--amber);
+}
+.check-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 16px;
+}
+.check-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .member-admin {
   background: var(--card);
   border-radius: 24px;
