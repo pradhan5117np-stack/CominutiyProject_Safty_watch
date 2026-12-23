@@ -26,11 +26,7 @@ try {
   console.log("PWA manifest and controlling service worker: passed");
   await context.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page
-    .getByLabel("Mobile number")
-    .or(page.getByRole("button", { name: "Join live demo" }))
-    .first()
-    .waitFor({ timeout: 10000 });
+  await page.getByLabel("Mobile number").waitFor({ timeout: 10000 });
   console.log("Offline PWA shell: passed");
 } finally {
   await browser.close();

@@ -7,6 +7,7 @@ Project: `zlfvnxsemycpnlxqgtjo`. Public app: https://pradhan5117np-stack.github.
 1. Open Supabase project `zlfvnxsemycpnlxqgtjo` and go to **Authentication → Sign In / Providers → Email**.
 2. Enable email/password sign-in and turn **Confirm email** off. The app creates synthetic `.invalid` email addresses from member phone numbers, so confirmation messages cannot be delivered.
 3. The current demo sends no real SMS. It generates a random six-digit code in the browser, displays it in a **Demo SMS** banner, and auto-fills it after about 1.5 seconds when **Auto-fill demo code** is on. This provides no identity assurance and must not be used for real safety or production accounts.
+4. Before opening the shared demo publicly, configure Auth protections such as CAPTCHA/Turnstile to reduce automated account creation.
 
 Phone login maps the number to a synthetic Supabase email and a deterministic browser-derived password. This is a demo recovery mechanism, not a secure secret. A real SMS AuthProvider must replace it before public production use. Phone numbers are kept in the owner-only `private_contacts` table.
 

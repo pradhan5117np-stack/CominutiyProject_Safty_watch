@@ -10,20 +10,19 @@
 - 2026-12-11: Include gathered ICE candidates in call offers and answers so fast candidates are not lost before the other screen opens.
 - 2026-12-15: Verify the deployed PWA directly and preserve explicit incomplete statuses for missing screens and unconfigured cloud behavior.
 - 2026-12-15: Extend browser coverage for first-member admin access, returning-number login, and the help-request lifecycle.
-- 2026-12-17: Replace utility placeholders with real local/cloud data operations and maintain explicit cloud verification gates in PLAN.md.
+- 2026-12-17: Replace utility placeholders with real local/cloud data operations and maintain explicit cloud verification gates in STATUS.md.
 - 2026-12-17: Restrict official water schedules to admins and camera-request decisions to camera owners; audit community changes.
 - 2026-12-17: Re-encode and resize uploaded photos before storing them; use private Supabase buckets with participant read policies.
 - 2026-12-17: Keep cloud deployment blocked on account access rather than fabricate credentials or claim cross-device behavior from local-tab tests.
 - 2026-12-18: Use four always-labeled navigation tabs and a grouped More page to make common routes easier to find on narrow phones.
-- 2026-12-18: Record required cloud, SMS and footage decisions in INPUTS.md before claiming the release is complete.
-- 2026-12-19: Cloud email sign-in was attempted and switched to Google OAuth when delivery failed. This authentication decision was superseded by the anonymous live-demo flow recorded below.
+- 2026-12-19: Cloud email sign-in and Google OAuth were retired in favor of the demo OTP and phone-recovery flow. Replace demo authentication with a real SMS provider before production use.
 - 2026-12-19: Keep the public deployment in local mode while the Supabase project lacks tables. Applying the schema or adding GitHub build variables before hosted verification would break resident flows.
 - 2026-12-19: Use private call-signalling records, restricted child reports and time-limited Storage policies. Test access with actual PostgreSQL policy evaluation using PGlite fixtures.
 - 2026-12-19: Queue a cloud SOS for at most two minutes with a stable request ID and explicit unconfirmed state; never silently retry a stale emergency.
-- 2026-12-20: For the four-presenter demo, replace cloud Google/email sign-in with per-browser Supabase anonymous sessions. Collect unverified phone numbers into owner-only private contacts; keep profile registration behind existing RLS and server RPC checks.
-- 2026-12-20: Use a one-time SHA-256 setup code hash in a private schema for the first community administrator. Other registrations receive access immediately without admin review. Keep reset operations server-side and community-admin-only.
+- 2026-12-20: Collect phone numbers into owner-only private contacts; keep profile registration behind existing RLS and server RPC checks.
+- 2026-12-20: Other registrations receive access immediately without admin review. Keep reset operations server-side and community-admin-only.
 - 2026-12-20: Never embed TURN provider credentials in the public Pages bundle. Issue short-lived HMAC TURN credentials from an authenticated Supabase Edge Function; mark cross-network calls unverified until the provider and separate-network tests pass.
-- 2026-12-20: Hide AI categories and web push until shared registration, safety actions, chat, and calls pass live device tests. Keep the `?demo=1` path browser-local and state that clearly.
+- 2026-12-20: Keep the `?demo=1` path browser-local and state that clearly.
 - 2026-12-23: Replace the mobile More tab with six direct routes and make Home match the reference hierarchy while keeping secondary tools reachable from Home and Settings.
 - 2026-12-23: Keep alert search collapsed behind its icon and move SOS escalation guidance to Safety so the emergency action screen matches the reference.
 - 2026-12-23: Preserve only the eight before/after reference screens in `docs/screenshots/` as the visual review record.

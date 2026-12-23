@@ -12,21 +12,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Type CLEAR to confirm": "पुष्टि के लिए CLEAR लिखें",
     "Demo activity cleared.": "डेमो गतिविधि साफ़ हो गई।",
     "Could not clear demo activity.": "डेमो गतिविधि साफ़ नहीं हो सकी।",
-    "Join live demo": "लाइव डेमो में शामिल हों",
-    "Could not join the live demo. Try again.":
-      "लाइव डेमो में शामिल नहीं हो सके। फिर कोशिश करें।",
-    "Join the shared live demo. An administrator reviews new members before they can see community information.":
-      "साझा लाइव डेमो में शामिल हों। समुदाय की जानकारी देखने से पहले प्रशासक नए सदस्यों की समीक्षा करता है।",
-    "Your phone number is unverified and stays private. Keep this browser to retain your demo sign-in.":
-      "आपका फ़ोन नंबर सत्यापित नहीं है और निजी रहता है। डेमो में साइन-इन बनाए रखने के लिए यही ब्राउज़र इस्तेमाल करें।",
-    "Phone number (unverified)": "फ़ोन नंबर (सत्यापित नहीं)",
-    "Your phone number": "आपका फ़ोन नंबर",
-    "This number is not verified and is visible only to you.":
-      "यह नंबर सत्यापित नहीं है और केवल आपको दिखाई देता है।",
-    "Enter a 10 to 15 digit unverified phone number.":
-      "10 से 15 अंकों का फ़ोन नंबर दर्ज करें। यह सत्यापित नहीं होगा।",
-    "Local demo sign-in does not verify identity.":
-      "स्थानीय डेमो साइन-इन पहचान की पुष्टि नहीं करता।",
     ". Open the link in this browser to continue.":
       "। आगे बढ़ने के लिए इसी ब्राउज़र में लिंक खोलें।",
     "1 · Nearby emergency volunteers": "1 · पास के आपातकालीन स्वयंसेवक",
@@ -149,7 +134,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
       "हर नई जलनिकासी रिपोर्ट खतरे की सूची में भी दिखती है।",
     "Email address": "ईमेल पता",
     "Email me a sign-in link": "ईमेल पर साइन-इन लिंक भेजें",
-    "Email verification code": "ईमेल सत्यापन कोड",
     Emergency: "आपातकाल",
     "Emergency SOS": "आपातकालीन SOS",
     "Emergency request": "आपातकालीन अनुरोध",
@@ -402,8 +386,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Street admin": "गली प्रशासक",
     "Street name": "गली का नाम",
     Submitted: "जमा किया गया",
-    "Suggestion selected. Approved safety guidance is shown above.":
-      "सुझाव चुना गया। स्वीकृत सुरक्षा मार्गदर्शन ऊपर दिखाया गया है।",
     "TAP AGAIN": "फिर टैप करें",
     "Tap again to cancel SOS": "SOS रद्द करने के लिए फिर टैप करें",
     "Tap again within 4 seconds to send.": "भेजने के लिए 4 सेकंड के भीतर फिर टैप करें।",
@@ -429,7 +411,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
       "आपके समुदाय की सूचनाएँ यहाँ दिखेंगी।",
     "Upload approved footage": "अनुमोदित वीडियो अपलोड करें",
     "Use my current location": "मेरा वर्तमान स्थान इस्तेमाल करें",
-    "Use suggestion": "सुझाव इस्तेमाल करें",
     "Use the plus button to share the first update.":
       "पहली सूचना साझा करने के लिए प्लस बटन दबाएँ।",
     "Useful services": "उपयोगी सेवाएँ",
@@ -453,7 +434,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Water and cameras": "पानी और कैमरे",
     "Water and drainage": "पानी और जलनिकासी",
     "Water supply": "पानी की आपूर्ति",
-    "We sent a sign-in email to": "साइन-इन ईमेल भेजा गया है:",
     "What do you need?": "आपको क्या चाहिए?",
     "What happened?": "क्या हुआ?",
     Workspace: "कार्यक्षेत्र",
@@ -524,21 +504,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Type CLEAR to confirm": "ಖಚಿತಪಡಿಸಲು CLEAR ಎಂದು ಟೈಪ್ ಮಾಡಿ",
     "Demo activity cleared.": "ಡೆಮೊ ಚಟುವಟಿಕೆ ತೆರವುಗೊಳಿಸಲಾಗಿದೆ.",
     "Could not clear demo activity.": "ಡೆಮೊ ಚಟುವಟಿಕೆಯನ್ನು ತೆರವುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
-    "Join live demo": "ಲೈವ್ ಡೆಮೊಗೆ ಸೇರಿ",
-    "Could not join the live demo. Try again.":
-      "ಲೈವ್ ಡೆಮೊಗೆ ಸೇರಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-    "Join the shared live demo. An administrator reviews new members before they can see community information.":
-      "ಹಂಚಿಕೆಯ ಲೈವ್ ಡೆಮೊಗೆ ಸೇರಿ. ಹೊಸ ಸದಸ್ಯರು ಸಮುದಾಯದ ಮಾಹಿತಿಯನ್ನು ನೋಡುವ ಮೊದಲು ನಿರ್ವಾಹಕರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.",
-    "Your phone number is unverified and stays private. Keep this browser to retain your demo sign-in.":
-      "ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ ಮತ್ತು ಖಾಸಗಿಯಾಗಿರುತ್ತದೆ. ಡೆಮೊ ಸೈನ್ ಇನ್ ಉಳಿಯಲು ಇದೇ ಬ್ರೌಸರ್ ಬಳಸಿ.",
-    "Phone number (unverified)": "ಫೋನ್ ಸಂಖ್ಯೆ (ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ)",
-    "Your phone number": "ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ",
-    "This number is not verified and is visible only to you.":
-      "ಈ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ ಮತ್ತು ಇದು ನಿಮಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.",
-    "Enter a 10 to 15 digit unverified phone number.":
-      "ಪರಿಶೀಲಿಸದ 10 ರಿಂದ 15 ಅಂಕಿಗಳ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
-    "Local demo sign-in does not verify identity.":
-      "ಸ್ಥಳೀಯ ಡೆಮೊ ಸೈನ್-ಇನ್ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
     ". Open the link in this browser to continue.":
       ". ಮುಂದುವರಿಯಲು ಇದೇ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಲಿಂಕ್ ತೆರೆಯಿರಿ.",
     "1 · Nearby emergency volunteers": "1 · ಹತ್ತಿರದ ತುರ್ತು ಸ್ವಯಂಸೇವಕರು",
@@ -660,7 +625,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
       "ಪ್ರತಿ ಹೊಸ ಚರಂಡಿ ವರದಿ ಅಪಾಯಗಳ ಪಟ್ಟಿಯಲ್ಲೂ ಕಾಣಿಸುತ್ತದೆ.",
     "Email address": "ಇಮೇಲ್ ವಿಳಾಸ",
     "Email me a sign-in link": "ಸೈನ್-ಇನ್ ಲಿಂಕ್ ಇಮೇಲ್ ಮಾಡಿ",
-    "Email verification code": "ಇಮೇಲ್ ಪರಿಶೀಲನಾ ಕೋಡ್",
     Emergency: "ತುರ್ತು ಪರಿಸ್ಥಿತಿ",
     "Emergency SOS": "ತುರ್ತು SOS",
     "Emergency request": "ತುರ್ತು ವಿನಂತಿ",
@@ -916,8 +880,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Street admin": "ಬೀದಿಯ ನಿರ್ವಾಹಕ",
     "Street name": "ಬೀದಿಯ ಹೆಸರು",
     Submitted: "ಸಲ್ಲಿಸಲಾಗಿದೆ",
-    "Suggestion selected. Approved safety guidance is shown above.":
-      "ಸೂಚನೆ ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ. ಅನುಮೋದಿತ ಸುರಕ್ಷತಾ ಮಾರ್ಗದರ್ಶನ ಮೇಲೆ ಇದೆ.",
     "TAP AGAIN": "ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ",
     "Tap again to cancel SOS": "SOS ರದ್ದುಪಡಿಸಲು ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ",
     "Tap again within 4 seconds to send.": "ಕಳುಹಿಸಲು 4 ಸೆಕೆಂಡುಗಳೊಳಗೆ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ.",
@@ -944,7 +906,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
       "ನಿಮ್ಮ ಸಮುದಾಯದ ಮಾಹಿತಿಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
     "Upload approved footage": "ಅನುಮೋದಿತ ವೀಡಿಯೊ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
     "Use my current location": "ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಬಳಸಿ",
-    "Use suggestion": "ಸೂಚನೆ ಬಳಸಿ",
     "Use the plus button to share the first update.":
       "ಮೊದಲ ಮಾಹಿತಿ ಹಂಚಲು ಪ್ಲಸ್ ಗುಂಡಿ ಬಳಸಿ.",
     "Useful services": "ಉಪಯುಕ್ತ ಸೇವೆಗಳು",
@@ -968,7 +929,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Water and cameras": "ನೀರು ಮತ್ತು ಕ್ಯಾಮೆರಾಗಳು",
     "Water and drainage": "ನೀರು ಮತ್ತು ಚರಂಡಿ",
     "Water supply": "ನೀರಿನ ಪೂರೈಕೆ",
-    "We sent a sign-in email to": "ಸೈನ್-ಇನ್ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿದೆ:",
     "What do you need?": "ನಿಮಗೆ ಏನು ಬೇಕು?",
     "What happened?": "ಏನಾಯಿತು?",
     Workspace: "ಕಾರ್ಯಸ್ಥಳ",
