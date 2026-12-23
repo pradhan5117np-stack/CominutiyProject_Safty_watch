@@ -27,3 +27,6 @@
 - 2026-12-23: Replace the mobile More tab with six direct routes and make Home match the reference hierarchy while keeping secondary tools reachable from Home and Settings.
 - 2026-12-23: Keep alert search collapsed behind its icon and move SOS escalation guidance to Safety so the emergency action screen matches the reference.
 - 2026-12-23: Preserve only the eight before/after reference screens in `docs/screenshots/` as the visual review record.
+- 2026-12-23: Use a replaceable demo AuthProvider with random, one-use six-digit OTPs, a 30-second resend delay and optional delayed auto-fill; phone-derived Supabase credentials are explicitly documented as demo-only.
+- 2026-12-23: Link legacy anonymous accounts in place when their signed-in browser can read their own private phone contact; use synthetic phone accounts for new and returning logins.
+- 2026-12-23: Remove the first-admin setup-code flow; serialize registration and assign community admin to the first profile without an existing community admin.

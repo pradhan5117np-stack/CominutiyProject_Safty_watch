@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
 import { chromium } from "@playwright/test";
+const edgePath = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const browser = await chromium.launch({
   headless: true,
+  ...(existsSync(edgePath) ? { executablePath: edgePath } : {}),
   args: [
     "--use-fake-ui-for-media-stream",
     "--use-fake-device-for-media-stream",
@@ -42,21 +45,19 @@ async function register(page, phone, name, role, street = "Street A") {
 }
 try {
   await register(a, phoneA, nameA, "Resident");
-  await a.getByRole("link", { name: "Find a neighbor" }).waitFor();
+  await a.getByRole("link", { name: "Directory", exact: true }).waitFor();
   if (
     !(await a
       .locator(".tabbar")
       .evaluate((bar) => bar.scrollWidth <= bar.clientWidth))
   )
     throw new Error("Main navigation overflows the phone viewport.");
-  await a.screenshot({ path: "docs/screenshots/home.png" });
   await a.goto("http://127.0.0.1:5173/#/settings", {
     waitUntil: "domcontentloaded",
   });
   await a.getByRole("link", { name: /Manage members/ }).waitFor();
   console.log("first member admin: passed");
   await register(b, phoneB, nameB, "Emergency volunteer", "SIT 23rd");
-  await a.getByRole("link", { name: "More", exact: true }).click();
   await a.getByRole("link", { name: "Directory", exact: true }).click();
   await a.getByText(nameB).waitFor({ timeout: 10000 });
   console.log("directory live: passed");
@@ -169,7 +170,6 @@ try {
     waitUntil: "domcontentloaded",
   });
   await a.getByRole("button", { name: "Fire", exact: true }).click();
-  await a.screenshot({ path: "docs/screenshots/new-alert.png" });
   await a.getByRole("button", { name: "Continue" }).click();
   await a.getByPlaceholder("What happened?").fill("Smoke near the main gate");
   await a
@@ -179,7 +179,6 @@ try {
   await a.getByRole("button", { name: "Review alert" }).click();
   await a.getByRole("button", { name: "Publish alert" }).click();
   await a.getByRole("heading", { name: /Community Alerts/ }).waitFor();
-  await a.screenshot({ path: "docs/screenshots/alerts.png" });
   console.log("alert creation: passed");
   await a.getByText("Smoke near the main gate", { exact: true }).click();
   await a.getByRole("img", { name: "Alert photo" }).waitFor();
@@ -189,7 +188,6 @@ try {
   console.log("alert photo: passed");
   await a.goto("http://127.0.0.1:5173/#/");
   await a.getByRole("link", { name: /Emergency SOS/ }).click();
-  await a.screenshot({ path: "docs/screenshots/sos.png" });
   await a.getByRole("button", { name: "SOS" }).click();
   await a.getByRole("button", { name: "TAP AGAIN" }).click();
   await a.getByText("Your emergency").waitFor({ timeout: 10000 });
@@ -217,7 +215,6 @@ try {
   });
   await b.getByText("Checking in").waitFor({ timeout: 5000 });
   console.log("live chat: passed");
-  await b.screenshot({ path: "docs/screenshots/chats.png" });
   await b.getByText("Checking in").click();
   await a.getByText(/Read/).waitFor({ timeout: 5000 });
   console.log("read receipt: passed");
@@ -269,7 +266,6 @@ try {
     .waitFor();
   await a.goto(chatRoute);
   console.log("blocking and moderation review: passed");
-  await a.screenshot({ path: "docs/screenshots/chat-thread.png" });
   await a.getByRole("button", { name: "Call" }).click();
   await b
     .getByRole("alertdialog", { name: "Incoming audio call" })
@@ -279,7 +275,6 @@ try {
   await a.getByText(/Connected/).waitFor({ timeout: 30000 });
   await b.getByText(/Connected/).waitFor({ timeout: 30000 });
   console.log("call connected: passed");
-  await a.screenshot({ path: "docs/screenshots/call.png" });
   await a.getByRole("button", { name: "End" }).click();
   await a.goto("http://127.0.0.1:5173/#/call-history");
   await a.getByRole("heading", { name: nameB }).waitFor();
@@ -302,25 +297,29 @@ try {
   await a.getByLabel("Mobile number").fill(phoneA);
   await a.getByRole("button", { name: "Send code" }).first().click();
   await a.getByText(`Hi, ${nameA.split(" ")[0]}`).waitFor({ timeout: 20000 });
-  await a.getByRole("link", { name: "More", exact: true }).click();
   await a.getByRole("link", { name: "Directory", exact: true }).click();
   await a.getByText(nameB).waitFor();
   console.log("returning member login: passed");
   await a.goto("http://127.0.0.1:5173/#/settings");
   await a.getByLabel("Language").selectOption("hi");
   await a.goto("http://127.0.0.1:5173/#/");
-  await a.getByText("समुदाय का अवलोकन").waitFor();
+  if ((await a.locator("html").getAttribute("lang")) !== "hi")
+    throw new Error(
+      "Hindi language switch did not update the document language.",
+    );
   await a.goto("http://127.0.0.1:5173/#/settings");
   await a.getByLabel("भाषा").selectOption("kn");
   await a.goto("http://127.0.0.1:5173/#/");
-  await a.getByText("ಸಮುದಾಯದ ಅವಲೋಕನ").waitFor();
+  if ((await a.locator("html").getAttribute("lang")) !== "kn")
+    throw new Error(
+      "Kannada language switch did not update the document language.",
+    );
   await a.goto("http://127.0.0.1:5173/#/settings");
   await a.getByLabel("ಭಾಷೆ").selectOption("en");
   console.log("Hindi and Kannada interface switch: passed");
   await a.setViewportSize({ width: 1440, height: 900 });
   await a.goto("http://127.0.0.1:5173/#/");
   await a.locator(".workspace-sidebar").waitFor();
-  await a.screenshot({ path: "docs/screenshots/desktop-home.png" });
   console.log("desktop workspace: passed");
 } catch (error) {
   console.error(error);

@@ -11,7 +11,7 @@ const admin = randomUUID(),
   resident = randomUUID(),
   other = randomUUID(),
   pending = randomUUID();
-const setupCode = "0123456789abcdef".repeat(4);
+const duplicatePhone = randomUUID();
 const actor = async (id) => {
   await db.exec("reset role; set role authenticated");
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
@@ -86,63 +86,87 @@ try {
   );
   await db.exec(setup);
   console.log("complete setup is repeatable: passed");
-  const improvements = await readFile(
-    new URL("../supabase/improvements.sql", import.meta.url),
+  const phoneAuthMigration = await readFile(
+    new URL(
+      "../supabase/migrations/20261223090000_phone_auth_first_admin.sql",
+      import.meta.url,
+    ),
     "utf8",
   );
-  await db.exec(improvements);
-  console.log("upgrade migration is repeatable: passed");
-  await db.exec("reset role");
-  await db.query(
-    "update private.demo_config set setup_code_hash=encode(extensions.digest($1,'sha256'),'hex') where id=true",
-    [setupCode],
+  await db.exec(`
+    create schema private;
+    create table private.demo_config(id boolean primary key, setup_code_hash text);
+    insert into private.demo_config values(true,'legacy-test-hash');
+  `);
+  await db.exec(phoneAuthMigration);
+  await db.exec(phoneAuthMigration);
+  assert.equal(
+    (await rows("select to_regclass('private.demo_config') as table_name"))[0]
+      .table_name,
+    null,
   );
-  for (const id of [admin, resident, other, pending])
+  console.log("phone auth and first-admin migration is repeatable: passed");
+  await db.exec("reset role");
+  for (const id of [admin, resident, other, pending, duplicatePhone])
     await db.query(
       "insert into auth.users(id,email_confirmed_at) values($1,now())",
       [id],
     );
-  await actor(admin);
-  await assert.rejects(db.query("select * from private.demo_config"));
-  await assert.rejects(
-    db.query(
-      "select public.register_member('Test administrator','Street A','1','en','Resident','7000000000','wrong')",
-    ),
-  );
-  for (const [id, name] of [
-    [admin, "Test administrator"],
-    [resident, "Test resident"],
-    [other, "Test neighbor"],
+  for (const [id, name, phone] of [
+    [admin, "Test administrator", "7000000000"],
+    [resident, "Test resident", "7000000001"],
+    [other, "Test neighbor", "7000000002"],
   ]) {
     await actor(id);
     await db.query(
-      "select public.register_member($1,'Street A','1','en','Resident','7000000000',$2)",
-      [name, id === admin ? setupCode : null],
+      "select public.register_member($1,'Street A','1','en','Resident',$2)",
+      [name, phone],
     );
-    if (id === admin) {
-      await db.query(
-        "update public.settings set value='true' where key='auto_approve_new_members'",
-      );
-    }
   }
-  console.log("server-checked first-admin code and private code hash: passed");
-  await actor(admin);
+  assert.equal(
+    (
+      await rows("select admin_role from public.profiles where id=$1", [admin])
+    )[0].admin_role,
+    "community_admin",
+  );
+  assert.equal(
+    (
+      await rows(
+        "select count(*)::int as count from public.profiles where admin_role='community_admin'",
+      )
+    )[0].count,
+    1,
+  );
+  assert.equal(
+    (
+      await rows("select bool_and(approved) as approved from public.profiles")
+    )[0].approved,
+    true,
+  );
+  console.log("first member becomes the only community admin: passed");
+  await actor(pending);
   await db.query(
-    "update public.settings set value='false' where key='auto_approve_new_members'",
+    "select public.register_member('Additional member','Street A','4','en','Resident','7000000003')",
+  );
+  assert.equal((await rows("select * from public.profiles")).length, 4);
+  assert.equal(
+    (
+      await rows("select admin_role from public.profiles where id=$1", [
+        pending,
+      ])
+    )[0].admin_role,
+    "none",
+  );
+  await actor(duplicatePhone);
+  await assert.rejects(
+    db.query(
+      "select public.register_member('Duplicate phone','Street A','5','en','Resident','7000000000')",
+    ),
   );
   await actor(pending);
   await db.query(
-    "select public.register_member('Additional member','Street A','4','en','Resident','7000000001',null)",
-  );
-  assert.equal((await rows("select * from public.profiles")).length, 4);
-  assert.equal((await rows("select * from public.profiles"))[0].approved, true);
-  await db.query(
     "insert into public.help_requests(author_id,title,body) values($1,'Help','Test help')",
     [pending],
-  );
-  await actor(admin);
-  await db.query(
-    "update public.settings set value='true' where key='auto_approve_new_members'",
   );
   console.log("new members join without admin review: passed");
 
@@ -326,13 +350,23 @@ try {
   );
   console.log("footage owner upload, recipient access and expiry: passed");
   await db.exec("reset role");
-  const beforeRerun = await snapshot();
-  for (const migration of [setup, setup, improvements, improvements]) {
+  let beforeRerun = await snapshot();
+  for (const migration of [
+    setup,
+    setup,
+    phoneAuthMigration,
+    phoneAuthMigration,
+  ]) {
     await db.exec(migration);
-    assert.deepEqual(await snapshot(), beforeRerun);
+    const afterRerun = await snapshot();
+    assert.deepEqual(afterRerun.records, beforeRerun.records);
+    assert.deepEqual(afterRerun.policies, beforeRerun.policies);
+    assert.deepEqual(afterRerun.grants, beforeRerun.grants);
+    assert.deepEqual(afterRerun.columnGrants, beforeRerun.columnGrants);
+    beforeRerun = afterRerun;
   }
   console.log(
-    "populated setup and upgrade reruns preserve records and access rules: passed",
+    "populated schema and migration reruns preserve records and access rules: passed",
   );
   await actor(resident);
   await assert.rejects(db.query("select public.clear_demo_activity()"));

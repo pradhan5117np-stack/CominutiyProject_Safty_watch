@@ -175,12 +175,8 @@ export interface DataService {
   readonly mode: "local" | "cloud";
   login(phone: string): Promise<string>;
   profile(id: string): Promise<Profile | null>;
-  register(
-    id: string,
-    phone: string,
-    details: Registration,
-    adminSetupCode?: string,
-  ): Promise<Profile>;
+  register(id: string, phone: string, details: Registration): Promise<Profile>;
+  recoverCurrentPhoneAccount(id: string): Promise<void>;
   snapshot(): Promise<Snapshot>;
   subscribe(onChange: () => void): () => void;
   addAlert(alert: Omit<Alert, "id" | "created_at">): Promise<void>;
@@ -527,6 +523,9 @@ export class LocalService implements DataService {
   }
   async profile(id: string) {
     return this.read().profiles.find((p) => p.id === id) || null;
+  }
+  async recoverCurrentPhoneAccount(_id: string) {
+    void _id;
   }
   async register(id: string, phone: string, details: Registration) {
     const db = this.read();
@@ -990,9 +989,55 @@ export class SupabaseService implements DataService {
     const result = await this.client.from(table).update(data).eq("id", id);
     if (result.error) throw result.error;
   }
-  async login(_phone: string): Promise<string> {
-    void _phone;
-    throw new Error("Use the cloud Join live demo button to sign in.");
+  private async credentials(phone: string) {
+    const normalized = phone.replace(/\D/g, "");
+    if (!/^\d{10,15}$/.test(normalized)) {
+      throw new Error("Enter a valid mobile number.");
+    }
+    const email = `member-${normalized}@members.safetywatch.invalid`;
+    const material = new TextEncoder().encode(
+      `neighborhood-safety-watch-phone-account-v1:${normalized}`,
+    );
+    const key = await crypto.subtle.importKey(
+      "raw",
+      material,
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        hash: "SHA-256",
+        salt: new TextEncoder().encode("safety-watch-demo-phone-v1"),
+        iterations: 120_000,
+      },
+      key,
+      256,
+    );
+    const password = Array.from(new Uint8Array(bits), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+    return { email, password };
+  }
+  async login(phone: string): Promise<string> {
+    const { email, password } = await this.credentials(phone);
+    const signedIn = await this.client.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (!signedIn.error && signedIn.data.user) return signedIn.data.user.id;
+    if (signedIn.error?.message !== "Invalid login credentials") {
+      throw signedIn.error || new Error("Could not sign in.");
+    }
+    const created = await this.client.auth.signUp({ email, password });
+    if (created.error) throw created.error;
+    if (!created.data.session || !created.data.user) {
+      throw new Error(
+        "Phone sign-in needs Supabase email confirmations turned off for the synthetic .invalid email accounts.",
+      );
+    }
+    return created.data.user.id;
   }
   async profile(id: string) {
     const { data, error } = await this.client
@@ -1003,12 +1048,7 @@ export class SupabaseService implements DataService {
     if (error) throw error;
     return data as Profile | null;
   }
-  async register(
-    _id: string,
-    phone: string,
-    details: Registration,
-    adminSetupCode?: string,
-  ) {
+  async register(_id: string, phone: string, details: Registration) {
     const { data, error } = await this.client.rpc("register_member", {
       member_name: details.name,
       member_street: details.street,
@@ -1016,10 +1056,28 @@ export class SupabaseService implements DataService {
       member_language: details.language,
       member_role: details.role,
       member_phone: phone,
-      member_admin_code: adminSetupCode || null,
     });
     if (error) throw error;
     return data as Profile;
+  }
+  async recoverCurrentPhoneAccount(id: string) {
+    const { data: userResult, error: userError } =
+      await this.client.auth.getUser();
+    if (userError) throw userError;
+    const user = userResult.user;
+    if (!user || user.id !== id || !user.is_anonymous) return;
+    const { data: contact, error } = await this.client
+      .from("private_contacts")
+      .select("phone")
+      .eq("owner_id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!contact?.phone) return;
+    const { email, password } = await this.credentials(contact.phone);
+    const linked = await this.client.auth.updateUser({ email, password });
+    if (linked.error) throw linked.error;
+    const refreshed = await this.client.auth.refreshSession();
+    if (refreshed.error) throw refreshed.error;
   }
   async snapshot() {
     const [

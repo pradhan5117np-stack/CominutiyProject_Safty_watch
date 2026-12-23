@@ -1,45 +1,18 @@
-# Presentation readiness
+# Verification status
 
-Last reviewed: 2026-12-20
+Last reviewed: 2026-12-23
 
-Live app: <https://pradhan5117np-stack.github.io/CominutiyProject_Safty_watch/>
+## Phase 2: phone login and registration
 
-Source revision: current `main` deployment
+- **PASSED — local OTP provider:** Vitest covers six-digit generation, one-use verification, expiration after five minutes, and the 30-second resend delay.
+- **PASSED — local registration:** Playwright verified an auto-filled demo OTP, member registration, and returning phone login in a second isolated browser context using copied local demo storage.
+- **PASSED — database registration:** PGlite verified the first member becomes the only community admin, following members are approved regular members, duplicate phone registration is rejected, setup and migration are repeatable, and existing profile/community data survives.
+- **PASSED — source checks:** TypeScript, ESLint, unit tests, and the PGlite database suite passed after the Phase 2 changes.
+- **UNVERIFIED — hosted Supabase phone recovery:** no Supabase URL/key environment variables are available in this workspace. The email/password configuration and cross-device sign-in were not exercised against the hosted project.
+- **UNVERIFIED — legacy anonymous account linking:** the in-place linking code is present, but requires a real existing Supabase anonymous session and was not exercised against the hosted project.
 
-## Verified
+The local `?demo=1` mode stores shared demo data in browser local storage. The second-context check copies that storage; it does not prove cloud recovery. Demo OTPs are displayed in-app and do not verify control of a phone number. Synthetic phone credentials are demo-only and are not secure authentication.
 
-- The GitHub Pages deployment for the current app revision completed successfully.
-- The app opens from the public Pages URL and the live bundle includes the `SIT 23rd` registration option.
-- TypeScript checks, lint, unit tests, database tests, formatting checks, production build, browser end-to-end tests, accessibility checks, and PWA checks passed for the current source revision.
-- Supabase anonymous sign-in is enabled for project `zlfvnxsemycpnlxqgtjo`.
-- The registration RPC and first-admin setup-code hash are present in Supabase.
-- All existing member profiles are active, and the database trigger now activates new registrations immediately.
-- No Supabase critical security issues were returned by the checked advisor query. Warning-level security and performance findings remain and should be reviewed before a public production launch.
-- The PWA can be installed from a supported mobile browser. It is not a native App Store or Play Store package.
-- `docs/DEMO.md` contains the seven-minute, five-presenter walkthrough and presentation roles.
+## Live service checks
 
-## Still needs live-device acceptance
-
-The hosted project already has member profiles. The following flows have not yet been accepted with multiple real devices against the hosted service:
-
-- Registration and directory updates from the five presenter devices. Existing pending registrations were activated by the no-review membership change.
-- Realtime SOS creation, location visibility, acknowledgement, and closure.
-- Realtime private chat and alert/photo upload.
-- Lost and found, hazard map, water/drainage updates, announcements, and language switching on phones.
-- Audio call setup across separate Wi-Fi/mobile networks. The `turn-credentials` Edge Function is active, but an active function alone does not prove TURN credentials or media connectivity work.
-- Install/open behavior on the specific Android and iPhone models used for the presentation.
-
-These are explicit team acceptance checks in the demo guide. Do not describe them as passed until teammates complete them on separate devices.
-
-## Demo account and identity notes
-
-- Each presenter must register on their own browser/device. Anonymous Supabase identities are device/browser-bound and do not let a person sign in by phone number on another device.
-- The phone number entered during registration is unverified and is not a login credential; access uses a device-bound anonymous Supabase session.
-- Use the existing community-admin session on its original browser/device. The one-time first-admin code is only for a project that has no community admin yet. Other presenters register with the code field blank and receive access immediately; no admin approval is required.
-- The code is held in the local `FIRST_ADMIN_CODE.txt` file outside the repository. Do not put it in the repo, screenshots, or presentation materials.
-- One supplied phone number has only nine digits and fails the app’s 10–15 digit validation. Correct that number before that presenter registers.
-- The demo guide uses SIT 23rd as the current community/street selection. The app supports the other configured street options as well.
-
-## Presentation fallback
-
-If venue connectivity is weak, use the screenshots and narrated fallback in `docs/DEMO.md`. Keep one device on the public site as the live host and use a previously captured screenshot only to explain a flow that cannot complete over the network. The screenshots are illustrative and must not be presented as proof of live service behavior.
+Supabase Realtime, uploads, and calls require separate-device acceptance against the configured hosted project. Audio across networks requires configured TURN. Location requires HTTPS and user permission. The `112` action opens the dialer and does not contact emergency services. Supabase free projects may pause when unused.

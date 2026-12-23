@@ -632,29 +632,16 @@ do $$ begin
 end $$;
 
 
--- Shared live demo: anonymous Auth users remain subject to the authenticated
--- role's existing row policies. The setup code hash is never exposed through
--- the API. Create the code in SQL Editor using docs/SETUP_ONCE.md.
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-create table if not exists private.demo_config (
-  id boolean primary key default true check(id),
-  setup_code_hash text
-);
-revoke all on private.demo_config from public, anon, authenticated;
-
--- Keep the one-time admin setup configuration without disabling immediate member access.
-insert into private.demo_config(id) values(true) on conflict do nothing;
-
--- Remove the former six-argument email registration entry point completely.
+-- Phone identity is verified by the app's replaceable AuthProvider. The demo
+-- provider displays its OTP in-app and is not suitable for production.
 drop function if exists public.register_member(text,text,text,text,text,text);
+drop function if exists public.register_member(text,text,text,text,text,text,text);
 create or replace function public.register_member(
   member_name text, member_street text, member_house text,
-  member_language text, member_role text, member_phone text,
-  member_admin_code text
+  member_language text, member_role text, member_phone text
 ) returns public.profiles language plpgsql security definer
-set search_path=public,private,extensions,pg_temp as $$
-declare result public.profiles; admin_value text; street_value uuid; stored_hash text;
+set search_path=public,pg_temp as $$
+declare result public.profiles; admin_value text; street_value uuid;
 begin
   if auth.uid() is null then raise exception 'Sign in before joining'; end if;
   perform pg_advisory_xact_lock(922337200);
@@ -668,32 +655,26 @@ begin
     or member_phone is null or member_phone !~ '^[0-9]{10,15}$' then
     raise exception 'Enter a name, street, house, and 10 to 15 digit phone number';
   end if;
-  admin_value := 'none';
-  select setup_code_hash into stored_hash from private.demo_config where id=true for update;
-  if stored_hash is not null and not exists(select 1 from public.profiles where admin_role='community_admin') then
-    if member_admin_code is null or member_admin_code !~ '^[0-9a-f]{64}$'
-      or encode(digest(member_admin_code,'sha256'),'hex') <> stored_hash then
-      raise exception 'Invalid admin setup code';
-    end if;
-    admin_value := 'community_admin';
-    update private.demo_config set setup_code_hash=null where id=true;
-  elsif stored_hash is null and not exists(select 1 from public.profiles where admin_role='community_admin') then
-    raise exception 'The organizer must configure the admin setup code first';
+  if exists(select 1 from public.private_contacts where phone=member_phone and owner_id<>auth.uid()) then
+    raise exception 'This phone number is already linked to another member account';
   end if;
+  admin_value := case when not exists(select 1 from public.profiles where admin_role='community_admin')
+    then 'community_admin' else 'none' end;
   insert into public.streets(name) values(trim(member_street)) on conflict(name) do nothing;
   select id into street_value from public.streets where name=trim(member_street);
   insert into public.households(street_id,house_number) values(street_value,trim(member_house)) on conflict do nothing;
   insert into public.profiles(id,name,street,house,language,role,admin_role,approved)
-    values(auth.uid(),trim(member_name),trim(member_street),trim(member_house),member_language,member_role,admin_value,admin_value='community_admin')
+    values(auth.uid(),trim(member_name),trim(member_street),trim(member_house),member_language,member_role,admin_value,true)
     returning * into result;
-  insert into public.private_contacts(owner_id,phone) values(auth.uid(),member_phone);
+  insert into public.private_contacts(owner_id,phone) values(auth.uid(),member_phone)
+    on conflict(owner_id) do update set phone=excluded.phone;
   insert into public.memberships(member_id,street_id,status)
-    values(auth.uid(),street_value,case when result.approved then 'approved' else 'pending' end);
+    values(auth.uid(),street_value,'approved');
   insert into public.audit_logs(actor_id,action,target_id) values(auth.uid(),'register',auth.uid());
   return result;
 end $$;
-revoke execute on function public.register_member(text,text,text,text,text,text,text) from public,anon;
-grant execute on function public.register_member(text,text,text,text,text,text,text) to authenticated;
+revoke execute on function public.register_member(text,text,text,text,text,text) from public,anon;
+grant execute on function public.register_member(text,text,text,text,text,text) to authenticated;
 
 -- Clears presentation activity while preserving member accounts and settings.
 -- Storage files need separate cleanup in Supabase Storage; their linked records

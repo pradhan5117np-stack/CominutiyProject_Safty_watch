@@ -23,10 +23,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Your phone number": "आपका फ़ोन नंबर",
     "This number is not verified and is visible only to you.":
       "यह नंबर सत्यापित नहीं है और केवल आपको दिखाई देता है।",
-    "Admin setup code (first admin only)":
-      "एडमिन सेटअप कोड (केवल पहले एडमिन के लिए)",
-    "Leave blank unless you are the first admin":
-      "यदि आप पहले एडमिन नहीं हैं तो खाली छोड़ें",
     "Enter a 10 to 15 digit unverified phone number.":
       "10 से 15 अंकों का फ़ोन नंबर दर्ज करें। यह सत्यापित नहीं होगा।",
     "Local demo sign-in does not verify identity.":
@@ -539,10 +535,6 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
     "Your phone number": "ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ",
     "This number is not verified and is visible only to you.":
       "ಈ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ ಮತ್ತು ಇದು ನಿಮಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.",
-    "Admin setup code (first admin only)":
-      "ನಿರ್ವಾಹಕ ಸೆಟಪ್ ಕೋಡ್ (ಮೊದಲ ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ)",
-    "Leave blank unless you are the first admin":
-      "ನೀವು ಮೊದಲ ನಿರ್ವಾಹಕರಲ್ಲದಿದ್ದರೆ ಖಾಲಿ ಬಿಡಿ",
     "Enter a 10 to 15 digit unverified phone number.":
       "ಪರಿಶೀಲಿಸದ 10 ರಿಂದ 15 ಅಂಕಿಗಳ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
     "Local demo sign-in does not verify identity.":
