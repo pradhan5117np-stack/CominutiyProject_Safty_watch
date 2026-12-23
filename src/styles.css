@@ -232,6 +232,9 @@ input[type="checkbox"] {
   display: flex;
   flex-direction: column;
 }
+.auth-page.has-sms-banner {
+  padding-top: 88px;
+}
 .language-pills {
   display: flex;
   gap: 8px;
@@ -566,7 +569,7 @@ input[type="checkbox"] {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 110px;
+  min-height: 128px;
   border-radius: 28px;
   padding: 16px;
 }
@@ -602,22 +605,22 @@ input[type="checkbox"] {
   border-radius: 32px;
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: space-between;
   padding: 6px;
-  gap: 2px;
+  gap: 0;
 }
 .tabbar a {
   flex: 1;
   height: 48px;
-  min-width: 44px;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   border-radius: 24px;
   color: var(--muted);
-  padding: 0 4px;
-  font-size: 0.72rem;
+  padding: 0 2px;
+  font-size: 0.58rem;
   flex-direction: column;
   white-space: nowrap;
 }
@@ -655,15 +658,25 @@ input[type="checkbox"] {
   background: var(--slate);
 }
 .tabbar a.active {
+  flex: 1.65;
+  flex-direction: row;
+  gap: 4px;
+  padding: 0 9px;
   background: #fff;
   color: #000;
   font-weight: 500;
 }
+.tabbar a.active span {
+  font-size: 0.65rem;
+}
 .tabbar a span {
-  display: block;
+  display: none;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.tabbar a.active span {
+  display: block;
 }
 .subheader,
 .topline {
@@ -718,7 +731,7 @@ input[type="checkbox"] {
   background: var(--card);
   border-radius: 30px 30px 0 0;
   padding: 34px 16px 8px;
-  margin: 80px -12px 0;
+  margin: 112px -12px 0;
   position: relative;
 }
 .sos-bottom:before {
@@ -1341,8 +1354,8 @@ input[type="checkbox"] {
     right: 6px;
   }
   .tabbar a {
-    min-width: 40px;
-    padding: 0 6px;
+    min-width: 0;
+    padding: 0 1px;
   }
   .sos-card {
     padding: 16px;
@@ -1510,8 +1523,8 @@ input[type="checkbox"] {
 }
 .star-mark {
   display: block;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
 }
 .phone-frame:has(.sos-page) .tabbar,
 .phone-frame:has(.new-alert) .tabbar,

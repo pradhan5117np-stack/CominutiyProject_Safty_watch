@@ -22,12 +22,13 @@ import {
   BookOpen,
   Check,
   ChevronRight,
+  Compass,
+  ContactRound,
   Copy,
   Droplet,
   Home as HomeIcon,
   MapPin,
   MessageCircle,
-  Menu,
   Mic,
   MicOff,
   Phone,
@@ -302,7 +303,7 @@ function SignIn({
     void verify(typed, code, expires, attempt.current);
   };
   return (
-    <div className="auth-page">
+    <div className={`auth-page ${banner ? "has-sms-banner" : ""}`}>
       <div className="language-pills">
         <Pill active={language === "en"} onClick={() => setLanguage("en")}>
           {tr("English")}
@@ -317,8 +318,7 @@ function SignIn({
       {banner && (
         <div className="sms-banner" role="status">
           <span>
-            {tr("Demo SMS · Your code is")}
-            <b>{code}</b>
+            {tr("Demo SMS · Your code is")} <b>{code}</b>
           </span>
           <button
             aria-label={tr("Copy demo code")}
@@ -581,8 +581,8 @@ type PageProps = {
   reload: () => Promise<void>;
   language: Language;
 };
-function HomePage({ me, data }: PageProps) {
-  return <Dashboard me={me} data={data} />;
+function HomePage({ me, data, language }: PageProps) {
+  return <Dashboard me={me} data={data} language={language} />;
 }
 
 function SosPage({ me, data, reload }: PageProps) {
@@ -686,10 +686,6 @@ function SosPage({ me, data, reload }: PageProps) {
         <p>{tr("1 · Nearby emergency volunteers")}</p>
         <p>{tr("2 · Street administrators")}</p>
         <p>{tr("3 · Community administrators")}</p>
-        <small className="muted">
-          {tr("Reminders escalate every")} {data.escalationSeconds}{" "}
-          {tr("seconds while an authorized member has the app open.")}
-        </small>
       </div>
       <div className="sos-actions">
         <a className="primary" href="tel:112">
@@ -884,6 +880,10 @@ function SosDetail({ me, data, reload }: PageProps) {
 function AlertsPage({ me, data, language }: PageProps) {
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    if (searchOpen) document.getElementById("alert-search")?.focus();
+  }, [searchOpen]);
   const alerts = data.alerts.filter(
     (a) =>
       (a.status === "published" || a.author_id === me.id || isAdmin(me)) &&
@@ -904,7 +904,8 @@ function AlertsPage({ me, data, language }: PageProps) {
           <button
             className="round outline"
             aria-label={tr("Search alerts")}
-            onClick={() => document.getElementById("alert-search")?.focus()}
+            aria-expanded={searchOpen}
+            onClick={() => setSearchOpen((open) => !open)}
           >
             <Search />
           </button>
@@ -918,13 +919,15 @@ function AlertsPage({ me, data, language }: PageProps) {
         </div>
       </div>
       <Heading first={tr("Community")} second={t(language, "alerts")} />
-      <input
-        id="alert-search"
-        className="search-field"
-        placeholder={tr("Search alerts")}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      {searchOpen && (
+        <input
+          id="alert-search"
+          className="search-field"
+          placeholder={tr("Search alerts")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
       <div className="filter-row">
         {["All", "Security", "Fire", "Water"].map((value) => (
           <Pill
@@ -1984,6 +1987,10 @@ function SafetyPage({ me, data }: PageProps) {
     <div className="page">
       <div className="eyebrow">{tr("Stay prepared")}</div>
       <Heading first={tr("Community")} second={tr("Safety")} />
+      <p className="muted">
+        {tr("Reminders escalate every")} {data.escalationSeconds}{" "}
+        {tr("seconds while an authorized member has the app open.")}
+      </p>
       <Link className="feature-link red" to="/sos">
         <Shield />
         {tr("Emergency SOS")}
@@ -2196,6 +2203,11 @@ function SettingsPage({
         <span>{tr("Preferences")}</span>
       </div>
       <Heading first={tr("Your")} second={tr("Settings")} />
+      <Link className="feature-link" to="/more">
+        <Compass />
+        {tr("More community tools")}
+        <ChevronRight />
+      </Link>
       <div className="settings-card">
         <Avatar name={me.name} />
         <div>
@@ -2367,47 +2379,50 @@ const tabs = [
   { path: "/", label: "home", icon: HomeIcon },
   { path: "/safety", label: "safety", icon: Shield },
   { path: "/community", label: "community", icon: Users },
-  { path: "/more", label: "more", icon: Menu },
+  { path: "/explore", label: "explore", icon: Compass },
+  { path: "/utilities", label: "utilities", icon: Droplet },
+  { path: "/directory", label: "directory", icon: ContactRound },
 ] as const;
+const tabRoutes: Record<(typeof tabs)[number]["label"], string[]> = {
+  home: ["/"],
+  safety: ["/safety", "/sos", "/alerts", "/alert"],
+  community: [
+    "/community",
+    "/chats",
+    "/chat",
+    "/help",
+    "/escort",
+    "/child-safety",
+    "/announcements",
+  ],
+  explore: ["/explore", "/hazards", "/lost-found"],
+  utilities: [
+    "/utilities",
+    "/water",
+    "/drainage",
+    "/cctv",
+    "/footage-requests",
+  ],
+  directory: ["/directory"],
+};
 function Navigation({ language }: { language: Language }) {
   const loc = useLocation();
   return (
     <nav className="tabbar" aria-label={tr("Main navigation")}>
       {tabs.map((tab) => {
-        const active =
-          loc.pathname === tab.path ||
-          (tab.path === "/safety" &&
-            ["/sos", "/alerts"].some((p) => loc.pathname.startsWith(p))) ||
-          (tab.path === "/community" &&
-            ["/chat", "/help", "/announcements"].some((p) =>
-              loc.pathname.startsWith(p),
-            ));
-        const underMore =
-          tab.path === "/more" &&
-          [
-            "/more",
-            "/explore",
-            "/utilities",
-            "/directory",
-            "/water",
-            "/hazards",
-            "/lost-found",
-            "/drainage",
-            "/cctv",
-            "/footage-requests",
-            "/settings",
-            "/members",
-            "/admin",
-            "/audit",
-            "/qr",
-          ].some((p) => loc.pathname === p);
+        const active = tabRoutes[tab.label].some(
+          (path) =>
+            loc.pathname === path ||
+            (path !== "/" && loc.pathname.startsWith(`${path}/`)),
+        );
         const Icon = tab.icon;
         return (
           <Link
             key={tab.path}
             to={tab.path}
-            className={active || underMore ? "active" : ""}
+            className={active ? "active" : ""}
             aria-label={t(language, tab.label)}
+            aria-current={active ? "page" : undefined}
           >
             <Icon size={21} strokeWidth={1.8} />
             <span>{t(language, tab.label)}</span>

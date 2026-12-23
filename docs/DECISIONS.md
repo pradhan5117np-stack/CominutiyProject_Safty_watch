@@ -24,3 +24,6 @@
 - 2026-12-20: Use a one-time SHA-256 setup code hash in a private schema for the first community administrator. Other registrations receive access immediately without admin review. Keep reset operations server-side and community-admin-only.
 - 2026-12-20: Never embed TURN provider credentials in the public Pages bundle. Issue short-lived HMAC TURN credentials from an authenticated Supabase Edge Function; mark cross-network calls unverified until the provider and separate-network tests pass.
 - 2026-12-20: Hide AI categories and web push until shared registration, safety actions, chat, and calls pass live device tests. Keep the `?demo=1` path browser-local and state that clearly.
+- 2026-12-23: Replace the mobile More tab with six direct routes and make Home match the reference hierarchy while keeping secondary tools reachable from Home and Settings.
+- 2026-12-23: Keep alert search collapsed behind its icon and move SOS escalation guidance to Safety so the emergency action screen matches the reference.
+- 2026-12-23: Preserve only the eight before/after reference screens in `docs/screenshots/` as the visual review record.
