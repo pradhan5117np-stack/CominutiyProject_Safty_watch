@@ -419,28 +419,8 @@ function SosPage({ me, data, reload }: PageProps) {
         // The detail screen shows location errors after the SOS is sent.
       }
     }
-    if (cloudConfigured) {
-      try {
-        queueSos({
-          id: crypto.randomUUID(),
-          queuedAt: Date.now(),
-          payload: {
-            sender_id: me.id,
-            street: me.street,
-            status: "active",
-            location_enabled: share,
-          },
-        });
-      } catch {
-        setError(
-          tr(
-            "Your browser could not save the retry request. Please call 112 or try again.",
-          ),
-        );
-      }
-      return;
-    }
-    setSending(true);
+
+   setSending(true);
     try {
       const sos = await service.addSos({
         sender_id: me.id,
@@ -450,12 +430,41 @@ function SosPage({ me, data, reload }: PageProps) {
       });
       await reload();
       navigate(`/sos/${sos.id}`);
+      return;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send SOS.");
+      if (!cloudConfigured) {
+        setError(e instanceof Error ? e.message : "Could not send SOS.");
+        return;
+      }
+      try {
+        const queuedId = crypto.randomUUID();
+        queueSos({
+          id: queuedId,
+          queuedAt: Date.now(),
+          payload: {
+            sender_id: me.id,
+            street: me.street,
+            status: "active",
+            location_enabled: share,
+          },
+        });
+        setError(
+          tr(
+            "Cloud SOS did not confirm yet; queued for retry. You can still view live tracking.",
+          ),
+        );
+      } catch {
+        setError(
+          tr(
+            "Your browser could not save the retry request. Please call 112 or try again.",
+          ),
+        );
+      };
     } finally {
       setSending(false);
     }
   };
+  
   return (
     <div className="page sos-page">
       <div className="subheader">
@@ -510,7 +519,7 @@ function SosPage({ me, data, reload }: PageProps) {
     </div>
   );
 }
-
+}
 function SosDetail({ me, data, reload }: PageProps) {
   const { id } = useParams();
   const sos = data.sos.find((s) => s.id === id);
