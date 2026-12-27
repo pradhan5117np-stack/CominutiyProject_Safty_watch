@@ -519,7 +519,7 @@ function SosPage({ me, data, reload }: PageProps) {
     </div>
   );
 }
-}
+
 function SosDetail({ me, data, reload }: PageProps) {
   const { id } = useParams();
   const sos = data.sos.find((s) => s.id === id);
