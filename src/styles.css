@@ -1337,6 +1337,18 @@ input[type="checkbox"] {
   color: #000;
   font-size: 0.75rem;
 }
+.demo-session-notice {
+  position: absolute;
+  z-index: 39;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 6px 10px;
+  text-align: center;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.7rem;
+}
 .system-error {
   background: var(--red);
   color: #fff;

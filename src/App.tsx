@@ -57,6 +57,9 @@ import {
   cloudConfigured,
   displayName,
   isAdmin,
+  isLocalDemoDataSession,
+  isRateLimitedDemoSession,
+  clearDemoSession,
   service,
   type Alert,
   type Profile,
@@ -2416,10 +2419,18 @@ function Navigation({ language }: { language: Language }) {
 }
 
 export default function App() {
-  const [id, setId] = useState(
-    cloudConfigured ? "" : sessionStorage.getItem("safety-watch-user") || "",
+  const [rateLimitedSession, setRateLimitedSession] = useState(
+    isRateLimitedDemoSession,
   );
-  const [authLoading, setAuthLoading] = useState(cloudConfigured);
+  const [localDemoData, setLocalDemoData] = useState(isLocalDemoDataSession);
+  const [id, setId] = useState(() =>
+    cloudConfigured && !isRateLimitedDemoSession()
+      ? ""
+      : sessionStorage.getItem("safety-watch-user") || "",
+  );
+  const [authLoading, setAuthLoading] = useState(
+    cloudConfigured && !isRateLimitedDemoSession(),
+  );
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [me, setMe] = useState<Profile | null>(null);
@@ -2445,7 +2456,7 @@ export default function App() {
   const navigate = useNavigate();
   const route = useLocation();
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || rateLimitedSession) return;
     // Supabase restores and verifies the PKCE session before emitting INITIAL_SESSION.
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -2458,12 +2469,13 @@ export default function App() {
       },
     );
     return () => listener.subscription.unsubscribe();
-  }, []);
+  }, [rateLimitedSession]);
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
   useEffect(() => {
-    if (!cloudConfigured || !id || !me || me.id !== id) return;
+    if (!cloudConfigured || rateLimitedSession || !id || !me || me.id !== id)
+      return;
     void service.recoverCurrentPhoneAccount(id).catch((e: unknown) => {
       setError(
         errorMessage(
@@ -2472,7 +2484,7 @@ export default function App() {
         ),
       );
     });
-  }, [id, me?.id]);
+  }, [id, me?.id, rateLimitedSession]);
   const reload = useCallback(async () => {
     try {
       const next = await service.snapshot();
@@ -2508,7 +2520,7 @@ export default function App() {
       active = false;
       unsubscribe();
     };
-  }, [id, reload]);
+  }, [id, localDemoData, reload]);
   useEffect(() => {
     const online = () => setOffline(!navigator.onLine);
     window.addEventListener("online", online);
@@ -2525,11 +2537,11 @@ export default function App() {
     localStorage.setItem("safety-watch-size", textSize);
   }, [theme, textSize]);
   useEffect(() => {
-    if (!id) return;
+    if (!id || rateLimitedSession) return;
     return signaler.connect(id);
-  }, [id]);
+  }, [id, rateLimitedSession]);
   useEffect(() => {
-    if (!id) return;
+    if (!id || rateLimitedSession) return;
     const unsubscribe = signaler.subscribe((signal) => {
       if (signal.to === id && signal.type === "offer") {
         if (
@@ -2560,7 +2572,7 @@ export default function App() {
         setIncomingCall(null);
     });
     return unsubscribe;
-  }, [id, data.blocks, route.pathname]);
+  }, [id, data.blocks, rateLimitedSession, route.pathname]);
   const setLanguage = useCallback((v: Language) => {
     setLanguageState(v);
     localStorage.setItem("safety-watch-language", v);
@@ -2571,10 +2583,13 @@ export default function App() {
     localStorage.setItem("safety-watch-autofill", v ? "on" : "off");
   };
   const signOut = () => {
-    if (supabase)
+    if (supabase && !rateLimitedSession)
       void supabase.auth
         .signOut({ scope: "local" })
         .catch((e) => setError(errorMessage(e, "Could not sign out.")));
+    clearDemoSession();
+    setRateLimitedSession(false);
+    setLocalDemoData(false);
     sessionStorage.removeItem("safety-watch-user");
     sessionStorage.removeItem("safety-watch-phone");
     setId("");
@@ -2586,6 +2601,8 @@ export default function App() {
     navigate("/");
   };
   const onReady = (nextId: string, profile: Profile | null) => {
+    setRateLimitedSession(isRateLimitedDemoSession());
+    setLocalDemoData(isLocalDemoDataSession());
     setId(nextId);
     setMe(profile);
     if (profile) navigate("/");
@@ -2652,12 +2669,17 @@ export default function App() {
     <div className={`desktop ${me?.approved ? "workspace" : ""}`}>
       {me?.approved && <WorkspaceSidebar me={me} signOut={signOut} />}
       <div className="phone-frame">
-        {cloudConfigured && me?.approved && (
+        {rateLimitedSession && (
+          <div className="demo-session-notice" role="status">
+            Demo session (rate-limited)
+          </div>
+        )}
+        {cloudConfigured && !rateLimitedSession && me?.approved && (
           <OfflineSos key={me.id} me={me} reload={reload} />
         )}
         {offline && (
           <div className="offline-banner">
-            {cloudConfigured
+            {cloudConfigured && !rateLimitedSession
               ? tr("Offline · cloud actions need a connection")
               : tr("Offline · local demo is available")}
           </div>
@@ -2706,6 +2728,7 @@ export default function App() {
               id={id}
               onDone={(p) => {
                 setMe(p);
+                setLocalDemoData(isLocalDemoDataSession());
                 void reload();
                 navigate("/");
               }}
@@ -3024,7 +3047,7 @@ export default function App() {
             <ChevronRight />
           </Link>
           <div className="mode-badge">
-            {cloudConfigured
+            {cloudConfigured && !rateLimitedSession
               ? tr("Cloud mode")
               : tr("Local demo · not shared across devices")}
           </div>

@@ -1,13 +1,27 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { LocalService, type Registration } from "./data";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  clearDemoSession,
+  isLocalDemoDataSession,
+  isRateLimitedDemoSession,
+  LocalService,
+  RATE_LIMITED_DEMO_SESSION_KEY,
+  SupabaseService,
+  type Registration,
+} from "./data";
 
 const values = new Map<string, string>();
+const sessionValues = new Map<string, string>();
 class MemoryStorage {
+  constructor(private readonly store: Map<string, string>) {}
   getItem(key: string) {
-    return values.get(key) ?? null;
+    return this.store.get(key) ?? null;
   }
   setItem(key: string, value: string) {
-    values.set(key, value);
+    this.store.set(key, value);
+  }
+  removeItem(key: string) {
+    this.store.delete(key);
   }
 }
 class MemoryChannel {
@@ -25,13 +39,69 @@ const details = (name: string): Registration => ({
 
 beforeEach(() => {
   values.clear();
-  vi.stubGlobal("localStorage", new MemoryStorage());
+  sessionValues.clear();
+  vi.stubGlobal("localStorage", new MemoryStorage(values));
+  vi.stubGlobal("sessionStorage", new MemoryStorage(sessionValues));
   vi.stubGlobal("BroadcastChannel", MemoryChannel);
   vi.stubGlobal("window", {
     dispatchEvent() {},
     addEventListener() {},
     removeEventListener() {},
   });
+  clearDemoSession();
+});
+
+test("email rate limiting opens a local demo session", async () => {
+  const client = {
+    auth: {
+      signInWithPassword: vi.fn().mockResolvedValue({
+        data: { user: null },
+        error: { message: "Invalid login credentials" },
+      }),
+      signUp: vi.fn().mockResolvedValue({
+        data: { user: null, session: null },
+        error: { status: 429, message: "email rate limit exceeded" },
+      }),
+    },
+  } as unknown as SupabaseClient;
+  const service = new SupabaseService(client);
+  const phone = "9000000099";
+
+  const id = await service.login(phone);
+
+  expect(id).toBeTruthy();
+  expect(isRateLimitedDemoSession()).toBe(true);
+  expect(await new LocalService().login(phone)).toBe(id);
+});
+
+test("rate-limited registration tries Supabase then saves locally on RLS denial", async () => {
+  sessionStorage.setItem(RATE_LIMITED_DEMO_SESSION_KEY, "rate-limited");
+  const rpc = vi.fn().mockResolvedValue({
+    data: null,
+    error: { status: 401, code: "PGRST301", message: "JWT missing" },
+  });
+  const client = { rpc } as unknown as SupabaseClient;
+  const service = new SupabaseService(client);
+  const memberId = "demo-member-1";
+  const phone = "9000000098";
+
+  const profile = await service.register(
+    memberId,
+    phone,
+    details("Demo member"),
+  );
+
+  expect(rpc).toHaveBeenCalledWith("register_member", {
+    member_name: "Demo member",
+    member_street: "Street A",
+    member_house: "7",
+    member_language: "en",
+    member_role: "Resident",
+    member_phone: phone,
+  });
+  expect(profile.id).toBe(memberId);
+  expect(await new LocalService().profile(memberId)).toEqual(profile);
+  expect(isLocalDemoDataSession()).toBe(true);
 });
 
 test("the first registered member becomes admin and a returning number keeps its profile", async () => {

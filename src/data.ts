@@ -27,6 +27,57 @@ export type Profile = {
   created_at: string;
 };
 export type MemberAdminUpdate = Pick<Partial<Profile>, "admin_role">;
+export const RATE_LIMITED_DEMO_SESSION_KEY = "safety-watch-demo-session";
+export const LOCAL_DEMO_DATA_SESSION_KEY = "safety-watch-demo-data";
+
+export function isRateLimitedDemoSession() {
+  return (
+    typeof sessionStorage !== "undefined" &&
+    sessionStorage.getItem(RATE_LIMITED_DEMO_SESSION_KEY) === "rate-limited"
+  );
+}
+
+export function isLocalDemoDataSession() {
+  return (
+    typeof sessionStorage !== "undefined" &&
+    sessionStorage.getItem(LOCAL_DEMO_DATA_SESSION_KEY) === "1"
+  );
+}
+
+export function isEmailAuthRateLimitError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as {
+    status?: unknown;
+    message?: unknown;
+    code?: unknown;
+  };
+  const status = Number(candidate.status);
+  const detail = `${String(candidate.message || "")} ${String(candidate.code || "")}`;
+  return (
+    status === 429 ||
+    /email.{0,30}rate.?limit|rate.?limit.{0,30}email/i.test(detail)
+  );
+}
+
+function isRegistrationAccessError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as {
+    status?: unknown;
+    message?: unknown;
+    code?: unknown;
+  };
+  const status = Number(candidate.status);
+  const code = String(candidate.code || "");
+  const detail = String(candidate.message || "");
+  return (
+    status === 401 ||
+    status === 403 ||
+    ["42501", "PGRST202", "PGRST301"].includes(code) ||
+    /permission|row.level security|jwt|sign in before joining|schema cache|could not find function/i.test(
+      detail,
+    )
+  );
+}
 export type Alert = {
   image_path?: string | null;
   id: string;
@@ -849,9 +900,9 @@ export class LocalService implements DataService {
 export class SupabaseService implements DataService {
   readonly mode = "cloud";
   private client: SupabaseClient;
-  constructor() {
-    if (!supabase) throw new Error("Supabase is not configured.");
-    this.client = supabase;
+  constructor(client: SupabaseClient | null = supabase) {
+    if (!client) throw new Error("Supabase is not configured.");
+    this.client = client;
   }
   async escalateSos(sosId: string, _actorId: string) {
     const { error } = await this.client.rpc("escalate_sos", {
@@ -1027,11 +1078,17 @@ export class SupabaseService implements DataService {
       password,
     });
     if (!signedIn.error && signedIn.data.user) return signedIn.data.user.id;
+    if (isEmailAuthRateLimitError(signedIn.error))
+      return startRateLimitedDemoSession(phone);
     if (signedIn.error?.message !== "Invalid login credentials") {
       throw signedIn.error || new Error("Could not sign in.");
     }
     const created = await this.client.auth.signUp({ email, password });
-    if (created.error) throw created.error;
+    if (created.error) {
+      if (isEmailAuthRateLimitError(created.error))
+        return startRateLimitedDemoSession(phone);
+      throw created.error;
+    }
     if (!created.data.session || !created.data.user) {
       throw new Error(
         "Phone sign-in needs Supabase email confirmations turned off for the synthetic .invalid email accounts.",
@@ -1048,7 +1105,7 @@ export class SupabaseService implements DataService {
     if (error) throw error;
     return data as Profile | null;
   }
-  async register(_id: string, phone: string, details: Registration) {
+  async register(id: string, phone: string, details: Registration) {
     const { data, error } = await this.client.rpc("register_member", {
       member_name: details.name,
       member_street: details.street,
@@ -1057,7 +1114,15 @@ export class SupabaseService implements DataService {
       member_role: details.role,
       member_phone: phone,
     });
-    if (error) throw error;
+    if (error) {
+      if (isRateLimitedDemoSession() && isRegistrationAccessError(error)) {
+        const profile = await localDemoService.register(id, phone, details);
+        sessionStorage.setItem(LOCAL_DEMO_DATA_SESSION_KEY, "1");
+        service = localDemoService;
+        return profile;
+      }
+      throw error;
+    }
     return data as Profile;
   }
   async recoverCurrentPhoneAccount(id: string) {
@@ -1274,6 +1339,23 @@ export class SupabaseService implements DataService {
   }
 }
 
-export const service: DataService = cloudConfigured
-  ? new SupabaseService()
-  : new LocalService();
+const localDemoService = new LocalService();
+const cloudService = cloudConfigured ? new SupabaseService() : null;
+export let service: DataService = isLocalDemoDataSession()
+  ? localDemoService
+  : (cloudService ?? localDemoService);
+
+function startRateLimitedDemoSession(phone: string) {
+  return localDemoService.login(phone).then((id) => {
+    sessionStorage.setItem(RATE_LIMITED_DEMO_SESSION_KEY, "rate-limited");
+    return id;
+  });
+}
+
+export function clearDemoSession() {
+  if (typeof sessionStorage !== "undefined") {
+    sessionStorage.removeItem(RATE_LIMITED_DEMO_SESSION_KEY);
+    sessionStorage.removeItem(LOCAL_DEMO_DATA_SESSION_KEY);
+  }
+  service = cloudService ?? localDemoService;
+}
