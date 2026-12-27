@@ -408,6 +408,17 @@ function SosPage({ me, data, reload }: PageProps) {
     }
     clearTimeout(armTimer.current);
     setArmed(false);
+    if (share && navigator.geolocation) {
+      try {
+        navigator.geolocation.getCurrentPosition(
+          () => {},
+          () => {},
+          { enableHighAccuracy: true, timeout: 15000 },
+        );
+      } catch {
+        // The detail screen shows location errors after the SOS is sent.
+      }
+    }
     if (cloudConfigured) {
       try {
         queueSos({
@@ -513,10 +524,15 @@ function SosDetail({ me, data, reload }: PageProps) {
       !sos ||
       !mine ||
       !sos.location_enabled ||
-      ["resolved", "cancelled"].includes(sos.status) ||
-      !navigator.geolocation
+      ["resolved", "cancelled"].includes(sos.status)
     )
       return;
+    if (!navigator.geolocation) {
+      setGeoError(
+        tr("Location is unavailable. You can still describe the place."),
+      );
+      return;
+    }
     let last = 0;
     const watch = navigator.geolocation.watchPosition(
       (position) => {
@@ -535,7 +551,7 @@ function SosDetail({ me, data, reload }: PageProps) {
         setGeoError(
           tr("Location permission denied. Your SOS is still active."),
         ),
-      { enableHighAccuracy: true, maximumAge: 3000 },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 },
     );
     return () => navigator.geolocation.clearWatch(watch);
   }, [sos?.id, sos?.status, sos?.location_enabled, mine, me.id]);

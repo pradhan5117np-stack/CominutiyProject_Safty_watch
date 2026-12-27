@@ -1,6 +1,6 @@
 import { tr } from "./localize";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { service, type Profile } from "./data";
 import { clearPendingSos, expiredSos, pendingSos } from "./sosQueue";
 
@@ -16,6 +16,8 @@ export function OfflineSos({
   const [expired, setExpired] = useState(false);
   const [sent, setSent] = useState("");
   const running = useRef(false);
+  const location = useLocation();
+  const navigate = useNavigate();
   useEffect(() => {
     let mounted = true;
     const check = async () => {
@@ -32,6 +34,8 @@ export function OfflineSos({
         if (mounted) {
           setSent(result.id);
           await reload();
+          if (mounted && location.pathname === "/sos")
+            navigate(`/sos/${result.id}`);
         }
       } catch {
         /* Retain the same id until delivery is confirmed or retry expires. */
@@ -55,7 +59,7 @@ export function OfflineSos({
       window.removeEventListener("online", update);
       window.removeEventListener("storage", update);
     };
-  }, [me.id, reload]);
+  }, [location.pathname, me.id, navigate, reload]);
   if (sent && !request)
     return (
       <div className="sos-queue" role="status">
