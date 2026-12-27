@@ -2669,11 +2669,6 @@ export default function App() {
     <div className={`desktop ${me?.approved ? "workspace" : ""}`}>
       {me?.approved && <WorkspaceSidebar me={me} signOut={signOut} />}
       <div className="phone-frame">
-        {rateLimitedSession && (
-          <div className="demo-session-notice" role="status">
-            Demo session (rate-limited)
-          </div>
-        )}
         {cloudConfigured && !rateLimitedSession && me?.approved && (
           <OfflineSos key={me.id} me={me} reload={reload} />
         )}
