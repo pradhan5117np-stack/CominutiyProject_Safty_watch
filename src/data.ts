@@ -1097,6 +1097,7 @@ export class SupabaseService implements DataService {
     return created.data.user.id;
   }
   async profile(id: string) {
+    if (isRateLimitedDemoSession()) return localDemoService.profile(id);
     const { data, error } = await this.client
       .from("profiles")
       .select("*")
@@ -1345,11 +1346,11 @@ export let service: DataService = isLocalDemoDataSession()
   ? localDemoService
   : (cloudService ?? localDemoService);
 
-function startRateLimitedDemoSession(phone: string) {
-  return localDemoService.login(phone).then((id) => {
-    sessionStorage.setItem(RATE_LIMITED_DEMO_SESSION_KEY, "rate-limited");
-    return id;
-  });
+async function startRateLimitedDemoSession(phone: string) {
+  const id = await localDemoService.login(phone);
+  sessionStorage.setItem(RATE_LIMITED_DEMO_SESSION_KEY, "rate-limited");
+  service = localDemoService;
+  return id;
 }
 
 export function clearDemoSession() {

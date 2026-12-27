@@ -51,7 +51,8 @@ beforeEach(() => {
   clearDemoSession();
 });
 
-test("email rate limiting opens a local demo session", async () => {
+test("email rate limiting switches to local before the profile lookup", async () => {
+  const from = vi.fn();
   const client = {
     auth: {
       signInWithPassword: vi.fn().mockResolvedValue({
@@ -63,6 +64,7 @@ test("email rate limiting opens a local demo session", async () => {
         error: { status: 429, message: "email rate limit exceeded" },
       }),
     },
+    from,
   } as unknown as SupabaseClient;
   const service = new SupabaseService(client);
   const phone = "9000000099";
@@ -71,6 +73,8 @@ test("email rate limiting opens a local demo session", async () => {
 
   expect(id).toBeTruthy();
   expect(isRateLimitedDemoSession()).toBe(true);
+  expect(await service.profile(id)).toBeNull();
+  expect(from).not.toHaveBeenCalled();
   expect(await new LocalService().login(phone)).toBe(id);
 });
 
