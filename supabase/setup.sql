@@ -630,8 +630,8 @@ do $$ begin
 end $$;
 
 
--- Phone identity is verified by the app's replaceable AuthProvider. The demo
--- provider displays its OTP in-app and is not suitable for production.
+-- Phone numbers are mapped to synthetic demo accounts in the app. This does
+-- not verify phone ownership and is not suitable for production authentication.
 drop function if exists public.register_member(text,text,text,text,text,text);
 drop function if exists public.register_member(text,text,text,text,text,text,text);
 create or replace function public.register_member(

@@ -27,10 +27,6 @@ async function register(page, phone, name, role, street = "Street A") {
     timeout: 60000,
   });
   await page.getByLabel("Mobile number").fill(phone);
-  await page.getByRole("button", { name: "Send code" }).first().click();
-  await page
-    .getByRole("heading", { name: /Join your Community/ })
-    .waitFor({ timeout: 20000 });
   await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Street").selectOption(street);
   await page

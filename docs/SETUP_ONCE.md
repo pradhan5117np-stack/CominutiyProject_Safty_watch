@@ -6,10 +6,10 @@ Project: `zlfvnxsemycpnlxqgtjo`. Public app: https://pradhan5117np-stack.github.
 
 1. Open Supabase project `zlfvnxsemycpnlxqgtjo` and go to **Authentication → Sign In / Providers → Email**.
 2. Enable email/password sign-in and turn **Confirm email** off. The app creates synthetic `.invalid` email addresses from member phone numbers, so confirmation messages cannot be delivered.
-3. The current demo sends no real SMS. It generates a random six-digit code in the browser, displays it in a **Demo SMS** banner, and auto-fills it after about 1.5 seconds when **Auto-fill demo code** is on. This provides no identity assurance and must not be used for real safety or production accounts.
+3. The app has no SMS step. A 10-digit number is used to open the existing member profile or register a new one. This is a demo account mapping, not proof of phone ownership.
 4. Before opening the shared demo publicly, configure Auth protections such as CAPTCHA/Turnstile to reduce automated account creation.
 
-Phone login maps the number to a synthetic Supabase email and a deterministic browser-derived password. This is a demo recovery mechanism, not a secure secret. A real SMS AuthProvider must replace it before public production use. Phone numbers are kept in the owner-only `private_contacts` table.
+Phone login maps each number to a synthetic Supabase email and a deterministic browser-derived password, with one profile per phone number. This is a demo recovery mechanism, not a secure secret. Add a verified phone-auth provider before public production use. Phone numbers are kept in the owner-only `private_contacts` table.
 
 Older anonymous accounts are linked to phone recovery when their existing browser session opens the updated app. Each such member should open the updated app on the device that still holds their session before clearing site data or signing out; an unlinked anonymous account cannot be recovered on another device.
 

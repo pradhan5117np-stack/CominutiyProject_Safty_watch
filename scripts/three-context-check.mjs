@@ -19,12 +19,6 @@ const uniqueName = (role) =>
 async function register(page, number, name, role = "Resident") {
   await page.goto(`${origin}?demo=1`, { waitUntil: "domcontentloaded" });
   await page.getByLabel("Mobile number").fill(number);
-  await page.getByRole("button", { name: "Send code" }).click();
-  const displayedCode = page.locator(".sms-banner b");
-  await displayedCode.waitFor();
-  if (!/^\d{6}$/.test(await displayedCode.innerText()))
-    throw new Error("A random six-digit demo OTP was not displayed.");
-  await page.getByRole("heading", { name: /Join your Community/ }).waitFor();
   await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Street").selectOption("SIT 23rd");
   await page
@@ -68,7 +62,7 @@ try {
   await copyLocalDb(resident, admin);
   await admin.goto(`${origin}#/directory`);
   await admin.getByText(residentName).waitFor();
-  console.log("two random OTP registrations and shared Directory view: passed");
+  console.log("two phone registrations and shared Directory view: passed");
 
   returningContext = await browser.newContext({
     ...options,
@@ -77,8 +71,7 @@ try {
   const returning = await returningContext.newPage();
   await returning.goto(`${origin}?demo=1`, { waitUntil: "domcontentloaded" });
   await returning.getByLabel("Mobile number").fill(residentPhone);
-  await returning.getByRole("button", { name: "Send code" }).click();
-  await returning.locator(".sms-banner b").waitFor();
+  await returning.getByRole("button", { name: "Join community" }).click();
   await returning
     .getByText(`Hi, ${residentName.split(" ")[0]}`)
     .waitFor({ timeout: 15000 });

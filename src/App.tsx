@@ -24,7 +24,6 @@ import {
   ChevronRight,
   Compass,
   ContactRound,
-  Copy,
   Droplet,
   Home as HomeIcon,
   MapPin,
@@ -44,7 +43,6 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { authProvider, type AuthChallenge } from "./auth";
 import { CarePage } from "./CarePages";
 import { OfflineSos } from "./OfflineSos";
 import { queueSos, pendingSos } from "./sosQueue";
@@ -160,23 +158,6 @@ function Avatar({
 }) {
   return <span className={`avatar ${size}`}>{initials(name)}</span>;
 }
-function StarMark() {
-  const points = Array.from({ length: 14 }, (_, index) => {
-    const angle = -Math.PI / 2 + (index * Math.PI) / 7;
-    const radius = index % 2 ? 14 : 29;
-    return `${32 + Math.cos(angle) * radius},${32 + Math.sin(angle) * radius}`;
-  }).join(" ");
-  return (
-    <svg
-      className="star-mark"
-      viewBox="0 0 64 64"
-      role="img"
-      aria-label={tr("Safety Watch star")}
-    >
-      <polygon points={points} fill="currentColor" />
-    </svg>
-  );
-}
 function Pill({
   children,
   active,
@@ -225,211 +206,21 @@ function LocationMap({ lat, lng }: { lat: number; lng: number }) {
   );
 }
 
-function SignIn({
-  onReady,
-  language,
-  setLanguage,
-  autoFill,
-}: {
-  onReady: (id: string, profile: Profile | null) => void;
-  language: Language;
-  setLanguage: (lang: Language) => void;
-  autoFill: boolean;
-}) {
-  const [phone, setPhone] = useState("");
-  const [typed, setTyped] = useState("");
-  const [challenge, setChallenge] = useState<AuthChallenge | null>(null);
-  const [now, setNow] = useState(Date.now());
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [sending, setSending] = useState(false);
-  const attempt = useRef(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(timer);
-  }, []);
-  const remaining = challenge
-    ? Math.max(0, Math.ceil((challenge.resendAt - now) / 1000))
-    : 0;
-  const verify = useCallback(
-    async (value: string, active: AuthChallenge | null, token: number) => {
-      if (token !== attempt.current) return;
-      if (!active || Date.now() >= active.expiresAt) {
-        setError(tr("The code is incorrect or expired. Send a new code."));
-        return;
-      }
-      setLoading(true);
-      try {
-        const valid = await authProvider.verifyCode(phone, active.id, value);
-        if (!valid) {
-          setError(tr("The code is incorrect or expired. Send a new code."));
-          return;
-        }
-        const normalized = phone.replace(/\D/g, "");
-        const id = await service.login(normalized);
-        const member = await service.profile(id);
-        attempt.current++;
-        sessionStorage.setItem("safety-watch-user", id);
-        sessionStorage.setItem("safety-watch-phone", normalized);
-        onReady(id, member);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not sign in.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [phone, onReady],
-  );
-  const sendCode = async () => {
-    const normalized = phone.replace(/\D/g, "");
-    if (normalized.length < 10 || normalized.length > 15) {
-      setError(tr("Enter a valid mobile number."));
-      return;
-    }
-    const token = ++attempt.current;
-    setSending(true);
-    setTyped("");
-    setError("");
-    try {
-      const next = await authProvider.sendCode(normalized);
-      if (token !== attempt.current) return;
-      setChallenge(next);
-      if (autoFill && next.demoCode) {
-        window.setTimeout(() => {
-          if (token === attempt.current) {
-            setTyped(next.demoCode || "");
-            void verify(next.demoCode || "", next, token);
-          }
-        }, 1500);
-      }
-    } catch (e) {
-      setError(errorMessage(e, "Could not send a demo code."));
-    } finally {
-      setSending(false);
-    }
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!challenge) {
-      void sendCode();
-      return;
-    }
-    void verify(typed, challenge, attempt.current);
-  };
-  return (
-    <div className={`auth-page ${challenge ? "has-sms-banner" : ""}`}>
-      <div className="language-pills">
-        <Pill active={language === "en"} onClick={() => setLanguage("en")}>
-          {tr("English")}
-        </Pill>
-        <Pill active={language === "kn"} onClick={() => setLanguage("kn")}>
-          ಕನ್ನಡ
-        </Pill>
-        <Pill active={language === "hi"} onClick={() => setLanguage("hi")}>
-          हिन्दी
-        </Pill>
-      </div>
-      {challenge?.demoCode && (
-        <div className="sms-banner" role="status">
-          <span>
-            {tr("Demo SMS · Your code is")} <b>{challenge.demoCode}</b>
-          </span>
-          <button
-            aria-label={tr("Copy demo code")}
-            onClick={() =>
-              void navigator.clipboard?.writeText(challenge.demoCode || "")
-            }
-          >
-            <Copy size={18} />
-          </button>
-        </div>
-      )}
-      <StarMark />
-      <Heading first={t(language, "welcome")} second={t(language, "appName")} />
-      <p className="muted intro">
-        {tr("Sign in with your mobile number. Other residents never see it.")}
-      </p>
-      <form onSubmit={submit} className="auth-form">
-        <label htmlFor="phone">{t(language, "mobile")}</label>
-        <input
-          id="phone"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="+91 00000 00000"
-          value={phone}
-          onChange={(e) => {
-            attempt.current++;
-            setChallenge(null);
-            setTyped("");
-            setPhone(e.target.value);
-          }}
-        />
-        <label htmlFor="otp">{t(language, "code")}</label>
-        <div
-          className="otp"
-          id="otp"
-          onClick={() => document.getElementById("otp-input")?.focus()}
-        >
-          {Array.from({ length: 6 }, (_, i) => (
-            <span key={i} className={typed.length === i ? "current" : ""}>
-              {typed[i] || ""}
-            </span>
-          ))}
-        </div>
-        <input
-          className="otp-hidden"
-          id="otp-input"
-          aria-label={tr("Six digit code")}
-          inputMode="numeric"
-          maxLength={6}
-          value={typed}
-          onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))}
-        />
-        {challenge && (
-          <button
-            className="text-button"
-            type="button"
-            disabled={remaining > 0 || sending || loading}
-            onClick={() => void sendCode()}
-          >
-            {remaining > 0
-              ? `${tr("Resend code in")} 0:${String(remaining).padStart(2, "0")}`
-              : tr("Resend code")}
-          </button>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="primary auth-submit" disabled={loading || sending}>
-          {loading || sending
-            ? tr("Checking…")
-            : challenge
-              ? t(language, "verify")
-              : t(language, "send")}
-        </button>
-      </form>
-      <p className="auth-footer">
-        {tr("Location is shared only during an SOS you send.")}
-      </p>
-    </div>
-  );
-}
-
 function Registration({
-  id,
-  onDone,
+  onReady,
+  onLoginStart,
+  onLoginEnd,
   language,
   setLanguage,
 }: {
-  id: string;
-  onDone: (profile: Profile) => void;
+  onReady: (id: string, profile: Profile) => void;
+  onLoginStart: () => void;
+  onLoginEnd: () => void;
   language: Language;
   setLanguage: (lang: Language) => void;
 }) {
   const [name, setName] = useState("");
-  const [phone] = useState(sessionStorage.getItem("safety-watch-phone") || "");
+  const [phone, setPhone] = useState("");
   const [street, setStreet] = useState("Street A");
   const [house, setHouse] = useState("");
   const [role, setRole] = useState<Registration["role"]>("Resident");
@@ -438,17 +229,27 @@ function Registration({
   const [custom, setCustom] = useState(false);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (name.trim().length < 2 || street.trim().length < 2 || !house.trim()) {
-      setError(tr("Enter your name, street and house number."));
-      return;
-    }
     const enteredPhone = phone.replace(/\D/g, "");
-    if (!/^[0-9]{10,15}$/.test(enteredPhone)) {
-      setError(tr("Sign in with your mobile number before registering."));
+    if (!/^[0-9]{10}$/.test(enteredPhone)) {
+      setError(tr("Enter a valid mobile number."));
       return;
     }
     setBusy(true);
+    setError("");
+    onLoginStart();
     try {
+      const id = await service.login(enteredPhone);
+      sessionStorage.setItem("safety-watch-user", id);
+      sessionStorage.setItem("safety-watch-phone", enteredPhone);
+      const existing = await service.profile(id);
+      if (existing) {
+        onReady(id, existing);
+        return;
+      }
+      if (name.trim().length < 2 || street.trim().length < 2 || !house.trim()) {
+        setError(tr("Enter your name, street and house number."));
+        return;
+      }
       const profile = await service.register(id, enteredPhone, {
         name: name.trim(),
         street: street.trim(),
@@ -456,10 +257,11 @@ function Registration({
         role,
         language,
       });
-      onDone(profile);
+      onReady(id, profile);
     } catch (e) {
-      setError(errorMessage(e, "Registration failed."));
+      setError(errorMessage(e, "Could not join your community."));
     } finally {
+      onLoginEnd();
       setBusy(false);
     }
   };
@@ -474,13 +276,26 @@ function Registration({
       </p>
       <form className="stack" onSubmit={submit}>
         <label>
+          {t(language, "mobile")}
+          <input
+            value={phone}
+            inputMode="numeric"
+            autoComplete="tel-national"
+            maxLength={10}
+            onChange={(e) =>
+              setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+            }
+            placeholder="10-digit mobile number"
+            required
+          />
+        </label>
+        <label>
           {t(language, "fullName")}
           <input
             value={name}
             maxLength={80}
             onChange={(e) => setName(e.target.value)}
             placeholder={tr("Your name")}
-            required
           />
         </label>
         <label>
@@ -490,7 +305,6 @@ function Registration({
               value={street}
               onChange={(e) => setStreet(e.target.value)}
               placeholder={tr("Street name")}
-              required
             />
           ) : (
             <select
@@ -516,7 +330,6 @@ function Registration({
             maxLength={30}
             onChange={(e) => setHouse(e.target.value)}
             placeholder={tr("House number")}
-            required
           />
         </label>
         <label>
@@ -526,8 +339,8 @@ function Registration({
             onChange={(e) => setLanguage(e.target.value as Language)}
           >
             <option value="en">{tr("English")}</option>
-            <option value="kn">ಕನ್ನಡ</option>
-            <option value="hi">हिन्दी</option>
+            <option value="kn">{tr("Kannada")}</option>
+            <option value="hi">{tr("Hindi")}</option>
           </select>
         </label>
         <label>
@@ -558,7 +371,6 @@ function Registration({
     </div>
   );
 }
-
 type PageProps = {
   me: Profile;
   data: Snapshot;
@@ -2148,8 +1960,6 @@ function SettingsPage({
   setTheme,
   textSize,
   setTextSize,
-  autoFill,
-  setAutoFill,
   signOut,
 }: PageProps & {
   setLanguage: (v: Language) => void;
@@ -2157,8 +1967,6 @@ function SettingsPage({
   setTheme: (v: string) => void;
   textSize: string;
   setTextSize: (v: string) => void;
-  autoFill: boolean;
-  setAutoFill: (v: boolean) => void;
   signOut: () => void;
 }) {
   const [resetWord, setResetWord] = useState("");
@@ -2233,17 +2041,6 @@ function SettingsPage({
           <option value="1.5">{tr("Extra large")}</option>
         </select>
       </label>
-      <label className="setting-row">
-        {tr("Auto-fill demo code")}
-        <input
-          type="checkbox"
-          checked={autoFill}
-          onChange={(e) => setAutoFill(e.target.checked)}
-        />
-      </label>
-      <p className="muted">
-        {tr("Demo SMS codes are displayed in this app and are not secure.")}
-      </p>
       {isAdmin(me) && (
         <Link className="feature-link" to="/admin">
           {tr("Community administration")}
@@ -2444,9 +2241,6 @@ export default function App() {
   const [textSize, setTextSizeState] = useState(
     localStorage.getItem("safety-watch-size") || "1",
   );
-  const [autoFill, setAutoFillState] = useState(
-    localStorage.getItem("safety-watch-autofill") !== "off",
-  );
   const [offline, setOffline] = useState(!navigator.onLine);
   const [error, setError] = useState("");
   const [incomingCall, setIncomingCall] = useState<CallSignal | null>(null);
@@ -2455,11 +2249,13 @@ export default function App() {
   const [dismissedAlarm, setDismissedAlarm] = useState("");
   const navigate = useNavigate();
   const route = useLocation();
+  const joiningRef = useRef(false);
   useEffect(() => {
     if (!supabase || rateLimitedSession) return;
     // Supabase restores and verifies the PKCE session before emitting INITIAL_SESSION.
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
+        if (joiningRef.current) return;
         setId(session?.user.id || "");
         setAuthLoading(false);
         if (!session) {
@@ -2578,10 +2374,6 @@ export default function App() {
     localStorage.setItem("safety-watch-language", v);
     document.documentElement.lang = v;
   }, []);
-  const setAutoFill = (v: boolean) => {
-    setAutoFillState(v);
-    localStorage.setItem("safety-watch-autofill", v ? "on" : "off");
-  };
   const signOut = () => {
     if (supabase && !rateLimitedSession)
       void supabase.auth
@@ -2600,13 +2392,18 @@ export default function App() {
     setProfileError("");
     navigate("/");
   };
-  const onReady = (nextId: string, profile: Profile | null) => {
+  const onLoginStart = () => {
+    joiningRef.current = true;
+  };
+  const onLoginEnd = () => {
+    joiningRef.current = false;
+  };
+  const onReady = (nextId: string, profile: Profile) => {
     setRateLimitedSession(isRateLimitedDemoSession());
     setLocalDemoData(isLocalDemoDataSession());
     setId(nextId);
     setMe(profile);
-    if (profile) navigate("/");
-    else navigate("/register");
+    navigate("/");
   };
   const activeAlarm =
     me &&
@@ -2689,13 +2486,6 @@ export default function App() {
             <Shield size={32} />
             <h1>{tr("Opening your community…")}</h1>
           </div>
-        ) : !id ? (
-          <SignIn
-            onReady={onReady}
-            language={language}
-            setLanguage={setLanguage}
-            autoFill={autoFill}
-          />
         ) : profileError ? (
           <div className="auth-page">
             <h1>{tr("Community unavailable")}</h1>
@@ -2720,13 +2510,9 @@ export default function App() {
         ) : !me ? (
           <div className="screen">
             <Registration
-              id={id}
-              onDone={(p) => {
-                setMe(p);
-                setLocalDemoData(isLocalDemoDataSession());
-                void reload();
-                navigate("/");
-              }}
+              onReady={onReady}
+              onLoginStart={onLoginStart}
+              onLoginEnd={onLoginEnd}
               language={language}
               setLanguage={setLanguage}
             />
@@ -2856,8 +2642,6 @@ export default function App() {
                       setTheme={setThemeState}
                       textSize={textSize}
                       setTextSize={setTextSizeState}
-                      autoFill={autoFill}
-                      setAutoFill={setAutoFill}
                       signOut={signOut}
                     />
                   }

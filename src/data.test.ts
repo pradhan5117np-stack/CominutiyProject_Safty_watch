@@ -108,7 +108,7 @@ test("rate-limited registration tries Supabase then saves locally on RLS denial"
   expect(isLocalDemoDataSession()).toBe(true);
 });
 
-test("the first registered member becomes admin and a returning number keeps its profile", async () => {
+test("a returning number opens its existing profile without a duplicate", async () => {
   const service = new LocalService();
   const first = await service.login("9000000001");
   const profile = await service.register(
@@ -119,11 +119,19 @@ test("the first registered member becomes admin and a returning number keeps its
   expect(profile.admin_role).toBe("community_admin");
   expect(await service.login("9000000001")).toBe(first);
   expect((await service.profile(first))?.name).toBe("First member");
+  expect(
+    await service.register(
+      "duplicate-id",
+      "9000000001",
+      details("Duplicate member"),
+    ),
+  ).toEqual(profile);
   const second = await service.login("9000000002");
   expect(
     (await service.register(second, "9000000002", details("Second member")))
       .admin_role,
   ).toBe("none");
+  expect((await service.snapshot()).profiles).toHaveLength(2);
 });
 
 test("ending an SOS clears its shared location", async () => {

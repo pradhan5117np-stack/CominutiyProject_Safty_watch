@@ -580,6 +580,9 @@ export class LocalService implements DataService {
   }
   async register(id: string, phone: string, details: Registration) {
     const db = this.read();
+    const phoneProfileId = db.phones[phone];
+    const phoneProfile = db.profiles.find((p) => p.id === phoneProfileId);
+    if (phoneProfile) return phoneProfile;
     const existing = db.profiles.find((p) => p.id === id);
     if (existing) return existing;
     const profile: Profile = {
@@ -592,6 +595,8 @@ export class LocalService implements DataService {
     db.phones[phone] = id;
     db.profiles.push(profile);
     this.write(db);
+    if (isRateLimitedDemoSession())
+      sessionStorage.setItem(LOCAL_DEMO_DATA_SESSION_KEY, "1");
     return profile;
   }
   async snapshot() {
@@ -1342,9 +1347,10 @@ export class SupabaseService implements DataService {
 
 const localDemoService = new LocalService();
 const cloudService = cloudConfigured ? new SupabaseService() : null;
-export let service: DataService = isLocalDemoDataSession()
-  ? localDemoService
-  : (cloudService ?? localDemoService);
+export let service: DataService =
+  isRateLimitedDemoSession() || isLocalDemoDataSession()
+    ? localDemoService
+    : (cloudService ?? localDemoService);
 
 async function startRateLimitedDemoSession(phone: string) {
   const id = await localDemoService.login(phone);

@@ -232,22 +232,6 @@ input[type="checkbox"] {
   display: flex;
   flex-direction: column;
 }
-.auth-page.has-sms-banner {
-  padding-top: 88px;
-}
-.language-pills {
-  display: flex;
-  gap: 8px;
-}
-.language-pills .pill {
-  padding: 0 16px;
-}
-.star-mark {
-  font-size: 64px;
-  line-height: 1;
-  color: var(--slate);
-  margin-top: 34px;
-}
 .record-form {
   background: var(--card);
   padding: 18px;
@@ -329,88 +313,6 @@ input[type="checkbox"] {
   font-size: 2.75rem;
   margin: 26px 0 18px;
   white-space: nowrap;
-}
-.intro {
-  font-size: 0.95rem;
-  margin-bottom: 32px;
-}
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-.auth-form label {
-  font-size: 0.86rem;
-  color: var(--muted);
-  margin: 0 0 6px;
-}
-.auth-form input:not(.otp-hidden) {
-  margin-bottom: 24px;
-}
-.otp {
-  display: flex;
-  gap: 10px;
-  margin: 0 0 8px;
-}
-.otp span {
-  height: 56px;
-  flex: 1;
-  min-width: 0;
-  border: 1px solid var(--subtle);
-  border-radius: 16px;
-  background: var(--input);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-}
-.otp span.current {
-  border-color: #fff;
-}
-.otp-hidden {
-  position: absolute;
-  opacity: 0;
-  width: 1px !important;
-  height: 1px !important;
-  min-height: 1px !important;
-  padding: 0 !important;
-}
-.auth-form .text-button {
-  margin-bottom: auto;
-}
-.auth-submit {
-  margin-top: auto;
-}
-.auth-footer {
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.8rem;
-  margin: 28px 0 0;
-}
-.sms-banner {
-  position: absolute;
-  z-index: 30;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  background: #fff;
-  color: #000;
-  border-radius: 20px;
-  padding: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-shadow: 0 10px 30px #0008;
-  animation: slide-in 0.3s ease;
-}
-.sms-banner span {
-  flex: 1;
-}
-.sms-banner button {
-  background: none;
-  border: 0;
-  color: #000;
-  padding: 8px;
 }
 .registration .headline {
   margin-top: 32px;

@@ -21,13 +21,9 @@ async function check(screen) {
 try {
   await page.goto("http://127.0.0.1:5173/", { waitUntil: "domcontentloaded" });
   await page.getByLabel("Mobile number").waitFor();
-  await check("sign in");
+  await check("join community");
   const phone = String(7000000000 + Math.floor(Math.random() * 99999999));
   await page.getByLabel("Mobile number").fill(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await page
-    .getByRole("heading", { name: /Join your Community/ })
-    .waitFor({ timeout: 20000 });
   await page.getByLabel("Full name").fill(`Accessibility ${Date.now()}`);
   await page.getByLabel("House number").fill("1");
   await page.getByRole("button", { name: "Join community" }).click();
