@@ -242,7 +242,7 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
       "आपकी गली के लिए आने वाला समय-सारणी साझा नहीं हुआ है।",
     "No updates yet": "अभी कोई सूचना नहीं",
     "Not found": "नहीं मिला",
-    "Nothing is sent until you tap twice": "दो बार टैप करने तक कुछ नहीं भेजा जाता",
+    "One tap sends the SOS": "एक बार टैप करते ही SOS भेजा जाता है",
     Notifications: "सूचनाएँ",
     "Offer to accompany": "साथ चलने की पेशकश करें",
     Official: "आधिकारिक",
@@ -733,8 +733,7 @@ export const localeCatalog: Record<"hi" | "kn", Record<string, string>> = {
       "ನಿಮ್ಮ ಬೀದಿಗೆ ಮುಂಬರುವ ವೇಳಾಪಟ್ಟಿ ಹಂಚಿಕೆಯಾಗಿಲ್ಲ.",
     "No updates yet": "ಇನ್ನೂ ಮಾಹಿತಿಗಳಿಲ್ಲ",
     "Not found": "ಕಂಡುಬಂದಿಲ್ಲ",
-    "Nothing is sent until you tap twice":
-      "ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡುವವರೆಗೆ ಏನನ್ನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ",
+    "One tap sends the SOS": "ಒಂದು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿದರೆ SOS ಕಳುಹಿಸಲಾಗುತ್ತದೆ",
     Notifications: "ಅಧಿಸೂಚನೆಗಳು",
     "Offer to accompany": "ಜೊತೆಯಾಗಿ ನಡೆಯಲು ಮುಂದೆ ಬನ್ನಿ",
     Official: "ಅಧಿಕೃತ",

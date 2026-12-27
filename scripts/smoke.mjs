@@ -182,7 +182,6 @@ try {
   await a.goto("http://127.0.0.1:5173/#/");
   await a.getByRole("link", { name: /Emergency SOS/ }).click();
   await a.getByRole("button", { name: "SOS" }).click();
-  await a.getByRole("button", { name: "TAP AGAIN" }).click();
   await a.getByText("Your emergency").waitFor({ timeout: 10000 });
   await b
     .getByRole("alertdialog", { name: "Emergency SOS" })

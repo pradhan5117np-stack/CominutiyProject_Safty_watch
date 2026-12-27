@@ -80,7 +80,6 @@ try {
   await resident.goto(`${origin}#/sos`);
   await resident.getByLabel("Share location").check();
   await resident.getByRole("button", { name: "SOS" }).click();
-  await resident.getByRole("button", { name: "TAP AGAIN" }).click();
   await resident.getByText("Your emergency").waitFor({ timeout: 10000 });
   await resident.waitForFunction(
     () => {

@@ -384,14 +384,13 @@ function HomePage({ me, data, language }: PageProps) {
 function SosPage({ me, data, reload }: PageProps) {
   const navigate = useNavigate();
   const [share, setShare] = useState(true);
-  const [armed, setArmed] = useState(false);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const latest = data.sos.find(
     (s) =>
       s.sender_id === me.id && !["resolved", "cancelled"].includes(s.status),
   );
-  const armTimer = useRef<number | undefined>(undefined);
+  const inFlight = useRef(false);
   const send = async () => {
     if (cloudConfigured && pendingSos(me.id)) {
       setError(
@@ -401,13 +400,8 @@ function SosPage({ me, data, reload }: PageProps) {
       );
       return;
     }
-    if (!armed) {
-      setArmed(true);
-      armTimer.current = window.setTimeout(() => setArmed(false), 4000);
-      return;
-    }
-    clearTimeout(armTimer.current);
-    setArmed(false);
+    if (inFlight.current) return;
+    inFlight.current = true;
     if (share && navigator.geolocation) {
       try {
         navigator.geolocation.getCurrentPosition(
@@ -420,56 +414,46 @@ function SosPage({ me, data, reload }: PageProps) {
       }
     }
 
-   setSending(true);
+    setSending(true);
+    const requestId = crypto.randomUUID();
+    const payload = {
+      sender_id: me.id,
+      street: me.street,
+      status: "active" as const,
+      location_enabled: share,
+    };
+    let sos: Sos;
     try {
-      const sos = await service.addSos({
-        sender_id: me.id,
-        street: me.street,
-        status: "active",
-        location_enabled: share,
-      });
-      await reload();
-      navigate(`/sos/${sos.id}`);
-      return;
+      sos = await service.addSos(payload, requestId);
     } catch (e) {
       if (!cloudConfigured) {
         setError(e instanceof Error ? e.message : "Could not send SOS.");
-        return;
+      } else {
+        try {
+          queueSos({ id: requestId, queuedAt: Date.now(), payload });
+        } catch {
+          setError(
+            tr(
+              "Your browser could not save the retry request. Please call 112 or try again.",
+            ),
+          );
+        }
       }
-      try {
-        const queuedId = crypto.randomUUID();
-        queueSos({
-          id: queuedId,
-          queuedAt: Date.now(),
-          payload: {
-            sender_id: me.id,
-            street: me.street,
-            status: "active",
-            location_enabled: share,
-          },
-        });
-        setError(
-          tr(
-            "Cloud SOS did not confirm yet; queued for retry. You can still view live tracking.",
-          ),
-        );
-      } catch {
-        setError(
-          tr(
-            "Your browser could not save the retry request. Please call 112 or try again.",
-          ),
-        );
-      };
-    } finally {
+      inFlight.current = false;
       setSending(false);
+      return;
     }
+    // The SOS is delivered at this point, so a failed refresh must not queue it again.
+    await reload().catch(() => {});
+    setSending(false);
+    navigate(`/sos/${sos.id}`);
   };
-  
+
   return (
     <div className="page sos-page">
       <div className="subheader">
         <Back />
-        <span>{tr("Nothing is sent until you tap twice")}</span>
+        <span>{tr("One tap sends the SOS")}</span>
       </div>
       <Heading first={tr("Emergency")} second={tr("SOS")} />
       {latest ? (
@@ -483,14 +467,9 @@ function SosPage({ me, data, reload }: PageProps) {
             disabled={sending}
             onClick={() => void send()}
           >
-            {armed ? tr("TAP AGAIN") : tr("SOS")}
+            {tr("SOS")}
           </button>
         </div>
-      )}
-      {armed && (
-        <p role="alert" className="center error">
-          {tr("Tap again within 4 seconds to send.")}
-        </p>
       )}
       {error && (
         <p role="alert" className="error">
@@ -520,22 +499,17 @@ function SosPage({ me, data, reload }: PageProps) {
   );
 }
 
-function SosDetail({ me, data, reload }: PageProps) {
-  const { id } = useParams();
-  const sos = data.sos.find((s) => s.id === id);
-  const [confirm, setConfirm] = useState(false);
+function ShareLocation({ me, data }: { me: Profile; data: Snapshot }) {
   const [geoError, setGeoError] = useState("");
-  const sender = data.profiles.find((p) => p.id === sos?.sender_id);
-  const location = data.locations.find((l) => l.sos_id === id);
-  const mine = sos?.sender_id === me.id;
+  const sosId = data.sos.find(
+    (s) =>
+      s.sender_id === me.id &&
+      s.location_enabled &&
+      !["resolved", "cancelled"].includes(s.status),
+  )?.id;
   useEffect(() => {
-    if (
-      !sos ||
-      !mine ||
-      !sos.location_enabled ||
-      ["resolved", "cancelled"].includes(sos.status)
-    )
-      return;
+    setGeoError("");
+    if (!sosId) return;
     if (!navigator.geolocation) {
       setGeoError(
         tr("Location is unavailable. You can still describe the place."),
@@ -549,11 +523,12 @@ function SosDetail({ me, data, reload }: PageProps) {
         last = Date.now();
         void service
           .updateLocation(
-            sos.id,
+            sosId,
             me.id,
             position.coords.latitude,
             position.coords.longitude,
           )
+          .then(() => setGeoError(""))
           .catch(() => setGeoError(tr("Could not update location.")));
       },
       () =>
@@ -563,7 +538,21 @@ function SosDetail({ me, data, reload }: PageProps) {
       { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 },
     );
     return () => navigator.geolocation.clearWatch(watch);
-  }, [sos?.id, sos?.status, sos?.location_enabled, mine, me.id]);
+  }, [sosId, me.id]);
+  return geoError ? (
+    <p role="alert" className="error">
+      {geoError}
+    </p>
+  ) : null;
+}
+
+function SosDetail({ me, data, reload }: PageProps) {
+  const { id } = useParams();
+  const sos = data.sos.find((s) => s.id === id);
+  const [confirm, setConfirm] = useState(false);
+  const sender = data.profiles.find((p) => p.id === sos?.sender_id);
+  const location = data.locations.find((l) => l.sos_id === id);
+  const mine = sos?.sender_id === me.id;
   if (!sos)
     return (
       <div className="page">
@@ -620,11 +609,6 @@ function SosDetail({ me, data, reload }: PageProps) {
           {sos.location_enabled
             ? tr("Waiting for live location…")
             : tr("Location was not shared.")}
-        </p>
-      )}
-      {geoError && (
-        <p role="alert" className="error">
-          {geoError}
         </p>
       )}
       <div className="responses">
@@ -1796,13 +1780,9 @@ function HelpPage({ me, data, reload }: PageProps) {
   );
 }
 
-function SafetyPage({ me, data }: PageProps) {
+function SafetyPage({ data }: PageProps) {
   const active = data.sos.filter(
-    (s) =>
-      !["resolved", "cancelled"].includes(s.status) &&
-      (s.street === me.street ||
-        me.role === "Emergency volunteer" ||
-        isAdmin(me)),
+    (s) => !["resolved", "cancelled"].includes(s.status),
   );
   return (
     <div className="page">
@@ -2437,10 +2417,7 @@ export default function App() {
         s.sender_id !== me.id &&
         s.status === "active" &&
         s.id !== dismissedAlarm &&
-        route.pathname !== `/sos/${s.id}` &&
-        (s.street === me.street ||
-          me.role === "Emergency volunteer" ||
-          isAdmin(me)),
+        route.pathname !== `/sos/${s.id}`,
     );
   useEffect(() => {
     if (!activeAlarm) return;
@@ -2747,6 +2724,7 @@ export default function App() {
               !route.pathname.startsWith("/call/") && (
                 <Navigation language={language} />
               )}
+            {me && <ShareLocation me={me} data={data} />}
             {activeAlarm && (
               <div
                 className="alarm-overlay"
