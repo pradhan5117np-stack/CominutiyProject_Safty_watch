@@ -994,7 +994,7 @@ export class SupabaseService implements DataService {
     if (!/^\d{10,15}$/.test(normalized)) {
       throw new Error("Enter a valid mobile number.");
     }
-    const email = `member-${normalized}@members.safetywatch.invalid`;
+    const email = `member-${normalized}@members.safetywatch.example`;
     const material = new TextEncoder().encode(
       `neighborhood-safety-watch-phone-account-v1:${normalized}`,
     );
