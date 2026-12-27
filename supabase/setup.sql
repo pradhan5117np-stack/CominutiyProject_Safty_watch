@@ -84,7 +84,7 @@ create policy "alert media read" on public.alert_media for select to authenticat
 drop policy if exists "alert media create" on public.alert_media;
 create policy "alert media create" on public.alert_media for insert to authenticated with check(owner_id=auth.uid());
 drop policy if exists "sos read" on public.sos_requests;
-create policy "sos read" on public.sos_requests for select to authenticated using(public.can_see_sos(id));
+create policy "sos read" on public.sos_requests for select to authenticated using(exists(select 1 from public.profiles p where p.id=auth.uid()));
 drop policy if exists "sos create" on public.sos_requests;
 create policy "sos create" on public.sos_requests for insert to authenticated with check(sender_id=auth.uid() and street=(select p.street from public.profiles p where p.id=auth.uid()));
 drop policy if exists "responses read" on public.sos_responses;
